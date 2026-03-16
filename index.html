@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KD Ops">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="description" content="কাচ্চি ডাইন স্মার্ট অপারেশনস সিস্টেম">
+<title>কাচ্চি ডাইন • স্মার্ট অপারেশনস</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<!-- Bengali Font -->
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════
+   ROOT VARIABLES
+═══════════════════════════════════════ */
+:root{
+  --P:#c8401a; --PD:#9e2f10; --PL:#f26840;
+  --G:#e8a020; --GL:#f5c842;
+  --BG:#0d0d0d; --C1:#161616; --C2:#1e1e1e; --C3:#252525;
+  --BD:#2e2e2e; --T:#f0ece4; --TM:#888; --TD:#444;
+  --GR:#22c55e; --RE:#ef4444; --YE:#f59e0b; --BL:#3b82f6; --PU:#a855f7;
+  --R:14px; --RS:9px;
+  --SB:env(safe-area-inset-bottom,0px);
+  --ST:env(safe-area-inset-top,0px);
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;}
+html{height:100%;overflow:hidden;}
+body{
+  font-family:'Hind Siliguri',sans-serif;
+  background:var(--BG);color:var(--T);
+  height:100%;overflow:hidden;
+  padding-top:var(--ST);
+}
+/* Scrollable areas */
+.scroll-area{overflow-y:auto;-webkit-overflow-scrolling:touch;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--P);border-radius:3px;}
+
+/* ═══════════════════════════════════════
+   LOADING SCREEN
+═══════════════════════════════════════ */
+#LS{
+  position:fixed;inset:0;background:var(--BG);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9999;transition:opacity .4s;
+}
+#LS .emoji{font-size:4rem;margin-bottom:10px;animation:rock 1.6s ease-in-out infinite;}
+#LS .title{font-size:2.2rem;font-weight:800;color:var(--P);}
+#LS .sub{font-size:.88rem;color:var(--TM);margin:5px 0 22px;}
+#LS .bar{width:190px;height:4px;background:var(--C3);border-radius:4px;overflow:hidden;}
+#LS .fill{height:100%;width:0;background:linear-gradient(90deg,var(--P),var(--G));animation:lf 2.2s ease forwards;}
+@keyframes lf{to{width:100%;}}
+@keyframes rock{0%,100%{transform:rotate(-8deg) scale(1);}50%{transform:rotate(8deg) scale(1.15);}}
+
+/* ═══════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════ */
+#IB{
+  display:none;align-items:center;gap:10px;padding:9px 14px;
+  background:linear-gradient(90deg,rgba(200,64,26,.2),rgba(232,160,32,.15));
+  border-bottom:1px solid rgba(232,160,32,.3);font-size:.8rem;flex-shrink:0;
+}
+#IB.show{display:flex;}
+#IB .txt{flex:1;}
+#IB .go{padding:6px 12px;background:var(--P);color:#fff;border:none;border-radius:6px;font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer;}
+#IB .x{background:none;border:none;color:var(--TM);font-size:1.1rem;cursor:pointer;padding:0 4px;}
+
+/* ═══════════════════════════════════════
+   OFFLINE BANNER
+═══════════════════════════════════════ */
+#OB{
+  display:none;padding:7px 14px;text-align:center;font-size:.78rem;color:var(--YE);
+  background:rgba(245,158,11,.12);border-bottom:1px solid rgba(245,158,11,.25);flex-shrink:0;
+}
+
+/* ═══════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════ */
+#LOGIN{
+  position:fixed;inset:0;background:var(--BG);z-index:200;
+  display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:env(safe-area-inset-top,20px) 16px 40px;
+}
+.login-wrap{max-width:400px;margin:0 auto;padding-top:20px;}
+.login-hero{text-align:center;margin-bottom:26px;}
+.login-icon{
+  width:76px;height:76px;border-radius:22px;margin:0 auto 12px;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:2.4rem;
+  box-shadow:0 8px 28px rgba(200,64,26,.45);
+}
+.login-hero h1{font-size:1.55rem;font-weight:800;}
+.login-hero p{font-size:.84rem;color:var(--TM);margin-top:4px;}
+.type-toggle{
+  display:flex;gap:3px;background:var(--C2);border:1px solid var(--BD);
+  border-radius:12px;padding:3px;margin-bottom:20px;
+}
+.tt-btn{
+  flex:1;padding:10px;border:none;border-radius:9px;background:transparent;
+  color:var(--TM);font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;
+}
+.tt-btn.on{background:var(--P);color:#fff;box-shadow:0 2px 10px rgba(200,64,26,.4);}
+
+/* ── PIN KEYBOARD ── */
+.pin-dots{display:flex;justify-content:center;gap:12px;margin:16px 0 8px;}
+.pd{width:15px;height:15px;border-radius:50%;border:2.5px solid var(--BD);transition:all .18s;}
+.pd.on{background:var(--P);border-color:var(--P);transform:scale(1.15);}
+.pin-err{text-align:center;font-size:.8rem;color:var(--RE);min-height:20px;margin-bottom:8px;}
+.pin-kb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:270px;margin:0 auto;}
+.pk{
+  aspect-ratio:1;background:var(--C2);border:1.5px solid var(--BD);
+  border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;user-select:none;-webkit-user-select:none;transition:all .12s;font-family:inherit;
+  color:var(--T);-webkit-appearance:none;
+}
+.pk:active,.pk.tap{background:var(--P);border-color:var(--P);transform:scale(.93);}
+.pk .n{font-size:1.4rem;font-weight:700;line-height:1;}
+.pk .l{font-size:.58rem;color:var(--TM);letter-spacing:.8px;margin-top:1px;}
+.pk.del{background:var(--C3);}
+.pk.del:active{background:var(--RE);}
+@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-9px);}40%,80%{transform:translateX(9px);}}
+.shake{animation:shake .32s ease!important;}
+
+/* ── STAFF SEARCH ── */
+.s-item{
+  display:flex;align-items:center;gap:10px;padding:11px 13px;
+  background:var(--C2);border:1.5px solid var(--BD);border-radius:12px;
+  margin-bottom:7px;cursor:pointer;transition:border-color .15s;
+}
+.s-item:active{border-color:var(--P);}
+.s-av{
+  width:40px;height:40px;border-radius:11px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;
+}
+.s-info{flex:1;min-width:0;}
+.s-name{font-size:.9rem;font-weight:600;}
+.s-role{font-size:.74rem;color:var(--TM);margin-top:2px;}
+
+/* ═══════════════════════════════════════
+   MAIN APP SHELL
+═══════════════════════════════════════ */
+#APP{
+  display:none;height:100%;flex-direction:column;
+}
+#APP.show{display:flex;}
+
+/* ── TOP NAV ── */
+.topnav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;height:58px;flex-shrink:0;
+  background:rgba(13,13,13,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--BD);z-index:50;
+}
+.tn-brand{display:flex;align-items:center;gap:9px;}
+.tn-logo{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:1.15rem;
+}
+.tn-name{font-size:.92rem;font-weight:700;}
+.tn-sub{font-size:.65rem;color:var(--TM);}
+.tn-right{display:flex;align-items:center;gap:7px;}
+.live-pill{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);
+  border-radius:20px;padding:4px 10px;font-size:.72rem;color:var(--GR);font-weight:600;
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--GR);animation:pg 1.6s infinite;}
+@keyframes pg{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5);}50%{box-shadow:0 0 0 5px rgba(34,197,94,0);}}
+.user-pill{
+  display:flex;align-items:center;gap:6px;background:var(--C2);
+  border:1px solid var(--BD);border-radius:20px;padding:4px 11px 4px 4px;cursor:pointer;
+}
+.u-av{
+  width:27px;height:27px;border-radius:50%;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;
+}
+.u-name{font-size:.78rem;font-weight:600;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── PAGES CONTAINER ── */
+.pages{flex:1;overflow:hidden;position:relative;}
+.page{
+  position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:none;padding:14px 14px 100px;
+}
+.page.on{display:block;}
+
+/* ── BOTTOM NAV ── */
+.bnav{
+  display:flex;flex-shrink:0;
+  background:rgba(13,13,13,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--BD);
+  padding-bottom:var(--SB);
+}
+.bni{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:9px 4px;cursor:pointer;color:var(--TM);font-size:.66rem;gap:3px;
+  position:relative;transition:color .18s;-webkit-tap-highlight-color:transparent;
+}
+.bni .ic{font-size:1.2rem;}
+.bni.on{color:var(--PL);}
+.bni-bar{position:absolute;top:0;left:18%;right:18%;height:2.5px;background:var(--P);border-radius:0 0 3px 3px;display:none;}
+.bni.on .bni-bar{display:block;}
+.bni-badge{
+  position:absolute;top:5px;right:9px;background:var(--RE);color:#fff;
+  font-size:.6rem;font-weight:700;padding:1px 4px;border-radius:8px;min-width:16px;text-align:center;
+}
+
+/* ═══════════════════════════════════════
+   CARDS & LAYOUT
+═══════════════════════════════════════ */
+.card{
+  background:var(--C1);border:1px solid var(--BD);
+  border-radius:var(--R);padding:15px;margin-bottom:11px;
+}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.card-t{font-size:.9rem;font-weight:700;}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;}
+.sec-t{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:7px;}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px;}
+@media(min-width:540px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+.sc{
+  background:var(--C2);border:1px solid var(--BD);border-radius:var(--R);
+  padding:13px;text-align:center;position:relative;overflow:hidden;
+}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc.g::before{background:var(--GR);}
+.sc.r::before{background:var(--RE);}
+.sc.y::before{background:var(--YE);}
+.sc.b::before{background:var(--BL);}
+.sc-n{font-size:1.85rem;font-weight:800;line-height:1;margin-bottom:3px;}
+.sc.g .sc-n{color:var(--GR);}
+.sc.r .sc-n{color:var(--RE);}
+.sc.y .sc-n{color:var(--YE);}
+.sc.b .sc-n{color:var(--BL);}
+.sc-l{font-size:.72rem;color:var(--TM);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+@media(max-width:340px){.two{grid-template-columns:1fr;}}
+.sep{height:1px;background:var(--BD);margin:13px 0;}
+
+/* ── FORM ELEMENTS ── */
+.fg{margin-bottom:13px;}
+.fg label{display:block;font-size:.8rem;color:var(--TM);margin-bottom:5px;}
+.fi{
+  width:100%;background:var(--C3);border:1.5px solid var(--BD);
+  border-radius:var(--RS);color:var(--T);padding:11px 13px;
+  font-family:inherit;font-size:.9rem;outline:none;transition:border-color .2s;
+  -webkit-appearance:none;appearance:none;
+}
+.fi:focus{border-color:var(--P);}
+textarea.fi{resize:vertical;min-height:76px;}
+select.fi{cursor:pointer;}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px 18px;border-radius:var(--RS);border:none;
+  font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;
+  transition:all .16s;white-space:nowrap;-webkit-appearance:none;
+}
+.btn:active{transform:scale(.96);}
+.bp{background:var(--P);color:#fff;}
+.bp:hover{background:var(--PD);}
+.bg_{background:var(--G);color:#000;}
+.bo{background:transparent;color:var(--T);border:1.5px solid var(--BD);}
+.bo:hover{border-color:var(--P);color:var(--PL);}
+.br{background:var(--RE);color:#fff;}
+.bgr{background:var(--GR);color:#000;}
+.btn-s{padding:7px 12px;font-size:.8rem;border-radius:7px;}
+.btn-f{width:100%;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;}
+
+/* ═══════════════════════════════════════
+   CHECKLIST SYSTEM
+═══════════════════════════════════════ */
+/* Admin task creator */
+.task-creator{
+  background:var(--C2);border:1.5px dashed var(--BD);border-radius:var(--RS);padding:13px;margin-bottom:10px;
+}
+.task-creator .row{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start;}
+.task-input{
+  flex:1;background:var(--C3);border:1.5px solid var(--BD);border-radius:7px;
+  color:var(--T);padding:9px 12px;font-family:inherit;font-size:.88rem;outline:none;
+  transition:border-color .2s;
+}
+.task-input:focus{border-color:var(--P);}
+.task-add-btn{
+  padding:9px 13px;background:var(--P);color:#fff;border:none;
+  border-radius:7px;font-family:inherit;font-size:.85rem;font-weight:600;
+  cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+/* Priority selector */
+.priority-sel{display:flex;gap:5px;margin-bottom:8px;}
+.pri-btn{
+  flex:1;padding:5px;border:1.5px solid var(--BD);border-radius:6px;
+  background:transparent;color:var(--TM);font-family:inherit;font-size:.72rem;
+  font-weight:600;cursor:pointer;text-align:center;transition:all .15s;
+}
+.pri-btn.sel-h{border-color:var(--RE);background:rgba(239,68,68,.12);color:var(--RE);}
+.pri-btn.sel-m{border-color:var(--YE);background:rgba(245,158,11,.12);color:var(--YE);}
+.pri-btn.sel-l{border-color:var(--GR);background:rgba(34,197,94,.12);color:var(--GR);}
+
+/* Task list (admin view) */
+.task-row{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;
+  background:var(--C2);border:1px solid var(--BD);border-radius:9px;margin-bottom:6px;
+}
+.task-pri-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.task-pri-dot.h{background:var(--RE);}
+.task-pri-dot.m{background:var(--YE);}
+.task-pri-dot.l{background:var(--GR);}
+.task-text{flex:1;font-size:.86rem;}
+.task-deadline{font-size:.72rem;color:var(--TM);}
+.task-del{background:none;border:none;color:var(--TD);font-size:1rem;cursor:pointer;padding:0 4px;flex-shrink:0;}
+.task-del:active{color:var(--RE);}
+
+/* Checklist (user view) */
+.cl-item{
+  display:flex;align-items:flex-start;gap:11px;padding:13px;
+  border-radius:11px;background:var(--C2);margin-bottom:7px;
+  cursor:pointer;transition:all .15s;border:1.5px solid transparent;
+  user-select:none;-webkit-user-select:none;
+}
+.cl-item:active{transform:scale(.98);}
+.cl-item.done{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.05);}
+.cl-box{
+  width:24px;height:24px;border-radius:7px;border:2.5px solid var(--BD);
+  background:var(--BG);display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .18s;margin-top:1px;
+}
+.cl-item.done .cl-box{background:var(--GR);border-color:var(--GR);}
+.cl-item.done .cl-box::after{content:'✓';color:#000;font-size:.8rem;font-weight:800;}
+.cl-body{flex:1;}
+.cl-title{font-size:.9rem;font-weight:500;line-height:1.4;}
+.cl-item.done .cl-title{text-decoration:line-through;color:var(--TM);}
+.cl-meta{display:flex;align-items:center;gap:7px;margin-top:4px;}
+.cl-pri{font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:5px;}
+.cl-pri.h{background:rgba(239,68,68,.15);color:var(--RE);}
+.cl-pri.m{background:rgba(245,158,11,.15);color:var(--YE);}
+.cl-pri.l{background:rgba(34,197,94,.15);color:var(--GR);}
+.cl-time{font-size:.68rem;color:var(--TM);}
+
+/* Progress bar */
+.prog-wrap{background:rgba(255,255,255,.06);border-radius:6px;height:8px;overflow:hidden;margin:8px 0;}
+.prog-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--P),var(--G));transition:width .5s ease;}
+
+/* ═══════════════════════════════════════
+   STAFF ITEMS
+═══════════════════════════════════════ */
+.si{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--BD);}
+.si:last-child{border-bottom:none;}
+.si-av{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:700;
+}
+.si-info{flex:1;min-width:0;}
+.si-name{font-size:.87rem;font-weight:600;}
+.si-role{font-size:.73rem;color:var(--TM);margin-top:1px;}
+.pill{font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:20px;flex-shrink:0;}
+.pill-g{background:rgba(34,197,94,.14);color:var(--GR);}
+.pill-r{background:rgba(239,68,68,.14);color:var(--RE);}
+.pill-y{background:rgba(245,158,11,.14);color:var(--YE);}
+
+/* ═══════════════════════════════════════
+   NOTICE / ALERTS
+═══════════════════════════════════════ */
+.notice{
+  background:linear-gradient(135deg,rgba(200,64,26,.18),rgba(232,160,32,.12));
+  border:1px solid rgba(232,160,32,.3);border-radius:var(--R);
+  padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;
+}
+.notice-icon{font-size:1.15rem;flex-shrink:0;margin-top:1px;}
+.notice-t{font-size:.82rem;font-weight:700;color:var(--G);margin-bottom:2px;}
+.notice-b{font-size:.79rem;color:var(--TM);line-height:1.5;}
+.alert-it{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:10px;background:var(--C2);margin-bottom:6px;border-left:3px solid var(--RE);
+}
+.alert-it.w{border-color:var(--YE);}
+.alert-title{font-size:.84rem;font-weight:600;}
+.alert-meta{font-size:.72rem;color:var(--TM);margin-top:2px;}
+.alert-time{font-size:.7rem;color:var(--TD);flex-shrink:0;}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+.tabs{
+  display:flex;gap:3px;background:var(--C2);border-radius:9px;
+  padding:3px;margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{
+  flex:1;min-width:58px;padding:8px 9px;border:none;border-radius:7px;
+  background:transparent;color:var(--TM);font-family:inherit;
+  font-size:.78rem;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap;
+}
+.tab.on{background:var(--P);color:#fff;}
+
+/* ═══════════════════════════════════════
+   STAFF CARD (settings)
+═══════════════════════════════════════ */
+.staff-card{
+  background:var(--C2);border:1px solid var(--BD);border-radius:13px;
+  padding:13px;margin-bottom:9px;
+}
+.staff-card-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.sc-av{
+  width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(200,64,26,.3),rgba(232,160,32,.2));
+  color:var(--PL);display:flex;align-items:center;justify-content:center;font-size:1.15rem;font-weight:700;
+}
+.sc-info{flex:1;}
+.sc-name{font-size:.93rem;font-weight:700;}
+.sc-meta{font-size:.76rem;color:var(--TM);margin-top:2px;}
+.sc-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.pin-badge{
+  background:var(--BG);border:1px solid var(--BD);border-radius:7px;
+  padding:4px 10px;font-size:.78rem;color:var(--TM);cursor:pointer;
+  font-family:monospace;letter-spacing:2px;transition:all .15s;
+}
+.pin-badge:hover{border-color:var(--P);}
+
+/* ═══════════════════════════════════════
+   SHIFT SELECTOR
+═══════════════════════════════════════ */
+.shift-opt{
+  display:flex;align-items:center;gap:11px;padding:13px;
+  background:var(--C2);border:1.5px solid var(--BD);border-radius:12px;
+  margin-bottom:8px;cursor:pointer;transition:all .16s;
+}
+.shift-opt:active,.shift-opt.on{border-color:var(--P);background:rgba(200,64,26,.09);}
+.sh-icon{font-size:1.7rem;}
+.sh-info{flex:1;}
+.sh-name{font-size:.9rem;font-weight:700;}
+.sh-time{font-size:.76rem;color:var(--TM);margin-top:2px;}
+.sh-radio{
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--BD);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .16s;
+}
+.shift-opt.on .sh-radio{background:var(--P);border-color:var(--P);}
+.shift-opt.on .sh-radio::after{content:'';width:7px;height:7px;border-radius:50%;background:#fff;}
+
+/* ═══════════════════════════════════════
+   MESSAGING
+═══════════════════════════════════════ */
+.conv-item{
+  display:flex;align-items:center;gap:10px;padding:12px 11px;
+  background:var(--C2);border:1px solid var(--BD);border-radius:12px;
+  margin-bottom:7px;cursor:pointer;transition:border-color .15s;
+}
+.conv-item:active{border-color:var(--P);}
+.conv-av{
+  width:43px;height:43px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;
+}
+.conv-info{flex:1;min-width:0;}
+.conv-name{font-size:.88rem;font-weight:700;}
+.conv-prev{font-size:.75rem;color:var(--TM);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conv-unread{
+  background:var(--P);color:#fff;font-size:.62rem;font-weight:700;
+  padding:2px 6px;border-radius:9px;min-width:17px;text-align:center;
+}
+.conv-time{font-size:.7rem;color:var(--TD);}
+
+/* CHAT WINDOW */
+#CW{
+  position:fixed;inset:0;background:var(--BG);z-index:400;
+  flex-direction:column;display:none;
+  padding-top:var(--ST);
+}
+#CW.open{display:flex;}
+.cw-hd{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--C1);border-bottom:1px solid var(--BD);flex-shrink:0;
+}
+.cw-back{font-size:1.4rem;cursor:pointer;padding:3px 6px;color:var(--T);}
+.cw-av{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;
+}
+.cw-name{font-size:.9rem;font-weight:700;}
+.cw-status{font-size:.7rem;color:var(--GR);margin-top:1px;}
+.cw-msgs{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:13px;display:flex;flex-direction:column;gap:7px;
+}
+.mb{
+  max-width:80%;padding:10px 13px;border-radius:16px;
+  font-size:.85rem;line-height:1.5;word-break:break-word;
+}
+.mb.sent{
+  background:var(--P);color:#fff;border-radius:16px 16px 4px 16px;align-self:flex-end;
+}
+.mb.recv{
+  background:var(--C2);color:var(--T);border:1px solid var(--BD);
+  border-radius:16px 16px 16px 4px;align-self:flex-start;
+}
+.mb .mt{font-size:.65rem;opacity:.65;margin-top:4px;text-align:right;}
+.mb.recv .mt{text-align:left;}
+.mb-sender{font-size:.68rem;color:var(--G);margin-bottom:3px;font-weight:600;}
+.cw-input{
+  display:flex;gap:8px;align-items:flex-end;padding:10px 12px;
+  background:var(--C1);border-top:1px solid var(--BD);flex-shrink:0;
+  padding-bottom:calc(10px + var(--SB));
+}
+.ci{
+  flex:1;background:var(--C3);border:1.5px solid var(--BD);border-radius:20px;
+  padding:10px 15px;font-family:inherit;font-size:.88rem;color:var(--T);
+  outline:none;resize:none;max-height:90px;overflow-y:auto;
+  -webkit-appearance:none;transition:border-color .18s;
+}
+.ci:focus{border-color:var(--P);}
+.cs{
+  width:42px;height:42px;border-radius:50%;background:var(--P);border:none;
+  color:#fff;font-size:1.05rem;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.cs:active{transform:scale(.9);}
+
+/* ═══════════════════════════════════════
+   ANALYTICS
+═══════════════════════════════════════ */
+.ab-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.ab-label{width:80px;font-size:.77rem;color:var(--TM);text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ab-wrap{flex:1;background:rgba(255,255,255,.05);border-radius:4px;height:9px;overflow:hidden;}
+.ab-fill{height:100%;border-radius:4px;transition:width .7s ease;}
+.ab-val{width:30px;font-size:.74rem;color:var(--TM);flex-shrink:0;text-align:right;}
+
+/* ═══════════════════════════════════════
+   DATA TABLE
+═══════════════════════════════════════ */
+.dt{width:100%;border-collapse:collapse;font-size:.8rem;}
+.dt th{text-align:left;padding:8px 10px;color:var(--TM);font-weight:600;border-bottom:1px solid var(--BD);font-size:.72rem;text-transform:uppercase;}
+.dt td{padding:8px 10px;border-bottom:1px solid rgba(46,46,46,.5);vertical-align:middle;}
+.dt tr:last-child td{border-bottom:none;}
+.dt tr:hover td{background:var(--C2);}
+@media(max-width:480px){.hm{display:none!important;}}
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.mo{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:500;align-items:flex-end;justify-content:center;
+}
+.mo.open{display:flex;}
+.mo-box{
+  background:var(--C1);border-radius:20px 20px 0 0;border:1px solid var(--BD);
+  width:100%;max-width:560px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:20px 17px calc(20px + var(--SB));animation:su .26s ease;
+}
+@keyframes su{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.mo-handle{width:36px;height:4px;border-radius:4px;background:var(--BD);margin:0 auto 16px;}
+.mo-title{font-size:1rem;font-weight:700;margin-bottom:15px;}
+.mo .close-mo{cursor:pointer;}
+
+/* ═══════════════════════════════════════
+   MISC TAGS
+═══════════════════════════════════════ */
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:600;background:rgba(200,64,26,.14);color:var(--PL);border:1px solid rgba(200,64,26,.2);}
+.shift-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:600;}
+.sb-m{background:rgba(245,158,11,.14);color:var(--YE);}
+.sb-e{background:rgba(59,130,246,.14);color:var(--BL);}
+.sb-s{background:rgba(168,85,247,.14);color:var(--PU);}
+.empty-s{text-align:center;padding:32px 16px;color:var(--TM);}
+.empty-s .ei{font-size:2.6rem;margin-bottom:9px;}
+.empty-s p{font-size:.85rem;}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#TC{position:fixed;top:66px;right:12px;z-index:9000;display:flex;flex-direction:column;gap:6px;}
+.toast{
+  background:var(--C2);border:1px solid var(--BD);border-radius:10px;
+  padding:10px 13px;font-size:.83rem;min-width:180px;
+  display:flex;align-items:center;gap:7px;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);animation:ti .26s ease;
+}
+.toast.s{border-color:rgba(34,197,94,.4);color:var(--GR);}
+.toast.e{border-color:rgba(239,68,68,.4);color:var(--RE);}
+.toast.i{border-color:rgba(59,130,246,.4);color:var(--BL);}
+@keyframes ti{from{transform:translateX(18px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* ═══════════════════════════════════════
+   DEPT TASK MANAGEMENT (admin)
+═══════════════════════════════════════ */
+.dept-task-section{
+  background:var(--C1);border:1px solid var(--BD);border-radius:var(--R);
+  margin-bottom:11px;overflow:hidden;
+}
+.dts-head{
+  display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;
+  transition:background .15s;
+}
+.dts-head:hover{background:var(--C2);}
+.dts-icon{font-size:1.4rem;}
+.dts-info{flex:1;}
+.dts-name{font-size:.9rem;font-weight:700;}
+.dts-count{font-size:.72rem;color:var(--TM);margin-top:2px;}
+.dts-arrow{font-size:.9rem;color:var(--TM);transition:transform .2s;}
+.dts-arrow.open{transform:rotate(90deg);}
+.dts-body{display:none;padding:0 14px 14px;}
+.dts-body.open{display:block;}
+
+/* ═══════════════════════════════════════
+   USER WELCOME CARD
+═══════════════════════════════════════ */
+.welcome-card{
+  background:linear-gradient(135deg,rgba(200,64,26,.18),rgba(232,160,32,.1));
+  border:1px solid rgba(200,64,26,.3);border-radius:var(--R);
+  padding:15px;margin-bottom:11px;
+}
+.wc-inner{display:flex;align-items:center;gap:12px;}
+.wc-av{
+  width:50px;height:50px;border-radius:13px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--P),var(--G));
+  display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;
+}
+.wc-name{font-size:1rem;font-weight:700;}
+.wc-role{font-size:.78rem;color:var(--TM);margin-top:2px;}
+.wc-branch{font-size:.74rem;color:var(--TM);margin-top:1px;}
+
+/* att submitted */
+.att-done{text-align:center;padding:10px 0;}
+.att-done .check-big{font-size:2.6rem;margin-bottom:6px;}
+.att-done .att-done-t{font-weight:700;color:var(--GR);}
+.att-done .att-done-s{font-size:.8rem;color:var(--TM);margin-top:4px;}
+
+/* priority dot inline */
+.pri-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block;margin-right:4px;}
+.pri-dot.h{background:var(--RE);}
+.pri-dot.m{background:var(--YE);}
+.pri-dot.l{background:var(--GR);}
+</style>
+</head>
+<body>
+
+<div id="TC"></div>
+
+<!-- LOADING -->
+<div id="LS">
+  <div class="emoji">🍛</div>
+  <div class="title">কাচ্চি ডাইন</div>
+  <div class="sub">স্মার্ট অপারেশনস সিস্টেম</div>
+  <div class="bar"><div class="fill"></div></div>
+  <div style="margin-top:14px;font-size:.7rem;color:var(--TD);">সংযুক্ত হচ্ছে...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="LOGIN">
+<div class="login-wrap">
+  <div class="login-hero">
+    <div class="login-icon">🍛</div>
+    <h1>কাচ্চি ডাইন</h1>
+    <p>স্মার্ট অপারেশনস সিস্টেম v3.0</p>
+  </div>
+
+  <div class="type-toggle">
+    <button class="tt-btn on" id="tt-admin" onclick="setLT('admin')">🔐 অ্যাডমিন</button>
+    <button class="tt-btn" id="tt-staff" onclick="setLT('staff')">👤 কর্মচারী</button>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="admin-form">
+    <div class="fg"><label>ইমেইল</label><input class="fi" type="email" id="l-email" placeholder="admin@kacchidine.com" autocomplete="email"></div>
+    <div class="fg"><label>পাসওয়ার্ড</label><input class="fi" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+    <button class="btn bp btn-f" id="l-btn" onclick="adminLogin()">লগইন করুন</button>
+  </div>
+
+  <!-- STAFF -->
+  <div id="staff-form" style="display:none;">
+    <div id="sf-step1">
+      <div class="fg">
+        <label>আপনার নাম খুঁজুন</label>
+        <input class="fi" type="text" id="sf-search" placeholder="নাম লিখুন..." oninput="searchStaff()" autocomplete="off">
+      </div>
+      <div id="sf-results"></div>
+    </div>
+    <div id="sf-step2" style="display:none;">
+      <div style="text-align:center;margin-bottom:14px;">
+        <div id="sf-av" style="width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,var(--P),var(--G));margin:0 auto 9px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;"></div>
+        <div id="sf-name" style="font-size:1rem;font-weight:700;"></div>
+        <div id="sf-role" style="font-size:.8rem;color:var(--TM);margin-top:3px;"></div>
+      </div>
+      <p style="text-align:center;font-size:.83rem;color:var(--TM);margin-bottom:5px;">আপনার ৪ সংখ্যার PIN দিন</p>
+      <div class="pin-dots"><div class="pd" id="pd0"></div><div class="pd" id="pd1"></div><div class="pd" id="pd2"></div><div class="pd" id="pd3"></div></div>
+      <div class="pin-err" id="pin-err"></div>
+      <div class="pin-kb" id="pin-kb">
+        <button class="pk" data-n="1"><div class="n">১</div><div class="l">—</div></button>
+        <button class="pk" data-n="2"><div class="n">২</div><div class="l">ABC</div></button>
+        <button class="pk" data-n="3"><div class="n">৩</div><div class="l">DEF</div></button>
+        <button class="pk" data-n="4"><div class="n">৪</div><div class="l">GHI</div></button>
+        <button class="pk" data-n="5"><div class="n">৫</div><div class="l">JKL</div></button>
+        <button class="pk" data-n="6"><div class="n">৬</div><div class="l">MNO</div></button>
+        <button class="pk" data-n="7"><div class="n">৭</div><div class="l">PQRS</div></button>
+        <button class="pk" data-n="8"><div class="n">৮</div><div class="l">TUV</div></button>
+        <button class="pk" data-n="9"><div class="n">৯</div><div class="l">WXYZ</div></button>
+        <button class="pk" data-back onclick="sfBack()" style="font-size:.72rem;color:var(--TM);">← ফিরুন</button>
+        <button class="pk" data-n="0"><div class="n">০</div></button>
+        <button class="pk del" data-del onclick="pinDel()"><div class="n">⌫</div></button>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:16px;font-size:.7rem;color:var(--TD);">
+    🔒 Firebase Realtime Sync • PWA Ready • iOS & Android
+  </div>
+</div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="IB">
+  <span style="font-size:1.3rem;">📲</span>
+  <div class="txt">হোম স্ক্রিনে ইনস্টল করুন — অফলাইনেও চলবে!</div>
+  <button class="go" onclick="pwaInstall()">ইনস্টল</button>
+  <button class="x" onclick="this.closest('#IB').classList.remove('show')">✕</button>
+</div>
+
+<!-- OFFLINE BANNER -->
+<div id="OB">⚠️ অফলাইন — ডেটা সেভ হচ্ছে, ইন্টারনেট ফিরলে আপলোড হবে</div>
+
+<!-- APP -->
+<div id="APP">
+  <nav class="topnav">
+    <div class="tn-brand">
+      <div class="tn-logo">🍛</div>
+      <div><div class="tn-name">কাচ্চি ডাইন</div><div class="tn-sub" id="nav-sub">...</div></div>
+    </div>
+    <div class="tn-right">
+      <div class="live-pill" id="live-pill"><div class="live-dot"></div>লাইভ</div>
+      <div class="user-pill" onclick="openMo('mo-logout')">
+        <div class="u-av" id="nav-av">?</div>
+        <div class="u-name" id="nav-name">...</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pages" id="PAGES">
+
+    <!-- ═══ ADMIN DASHBOARD ═══ -->
+    <div class="page" id="pg-dashboard">
+      <div class="stat-grid">
+        <div class="sc g"><div class="sc-n" id="st-present">০</div><div class="sc-l">🟢 উপস্থিত</div></div>
+        <div class="sc r"><div class="sc-n" id="st-absent">০</div><div class="sc-l">🔴 অনুপস্থিত</div></div>
+        <div class="sc y"><div class="sc-n" id="st-pending">০</div><div class="sc-l">🟡 রিপোর্ট বাকি</div></div>
+        <div class="sc b"><div class="sc-n" id="st-alerts">০</div><div class="sc-l">🔔 সতর্কতা</div></div>
+      </div>
+      <div id="notices-area"></div>
+      <div class="card">
+        <div class="card-hd"><div class="card-t">⚠️ জরুরি সতর্কতা</div><button class="btn bp btn-s" onclick="openMo('mo-notice')">+ নোটিশ</button></div>
+        <div id="alerts-list"><div class="empty-s"><div class="ei">✅</div><p>কোনো সতর্কতা নেই</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-t">📋 আজকের উপস্থিতি (লাইভ)</div><span id="today-date" style="font-size:.76rem;color:var(--TM);"></span></div>
+        <div id="att-live"><div class="empty-s"><div class="ei">👥</div><p>কেউ উপস্থিতি দেননি</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-t">✅ কাজের অগ্রগতি (লাইভ)</div></div>
+        <div id="task-progress"><div class="empty-s"><div class="ei">📊</div><p>রিপোর্ট নেই</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-t">🏪 শাখার অবস্থা</div></div>
+        <div id="branch-stat"><div class="empty-s"><div class="ei">🏪</div><p>শাখা নেই</p></div></div>
+      </div>
+    </div>
+
+    <!-- ═══ ADMIN ATTENDANCE ═══ -->
+    <div class="page" id="pg-attendance">
+      <div class="sec-hd"><div class="sec-t">📅 উপস্থিতি</div><button class="btn bo btn-s" onclick="exportAtt()">📤 CSV</button></div>
+      <div class="tabs">
+        <button class="tab on" onclick="attTab('today',this)">আজকের</button>
+        <button class="tab" onclick="attTab('monthly',this)">মাসিক</button>
+        <button class="tab" onclick="attTab('lock',this)">তারিখ লক</button>
+      </div>
+      <div id="at-today">
+        <div class="fg" style="margin-bottom:9px;"><input class="fi" type="text" id="att-q" placeholder="🔍 নাম বা বিভাগ..." oninput="renderFullAtt()"></div>
+        <div id="att-full"></div>
+      </div>
+      <div id="at-monthly" style="display:none;">
+        <div class="two" style="margin-bottom:11px;">
+          <div class="fg" style="margin:0;"><label>মাস</label>
+            <select class="fi" id="sel-month" onchange="loadMonthly()">
+              <option value="0">জানুয়ারি</option><option value="1">ফেব্রুয়ারি</option><option value="2">মার্চ</option>
+              <option value="3">এপ্রিল</option><option value="4">মে</option><option value="5">জুন</option>
+              <option value="6">জুলাই</option><option value="7">আগস্ট</option><option value="8">সেপ্টেম্বর</option>
+              <option value="9">অক্টোবর</option><option value="10">নভেম্বর</option><option value="11">ডিসেম্বর</option>
+            </select>
+          </div>
+          <div class="fg" style="margin:0;"><label>বছর</label><select class="fi" id="sel-year" onchange="loadMonthly()"></select></div>
+        </div>
+        <div id="monthly-content"></div>
+      </div>
+      <div id="at-lock" style="display:none;">
+        <div class="card">
+          <div class="card-t" style="margin-bottom:11px;">🔒 তারিখ লক / আনলক</div>
+          <p style="font-size:.82rem;color:var(--TM);margin-bottom:12px;">লক করা তারিখে উপস্থিতি ও রিপোর্ট দেওয়া যাবে না।</p>
+          <div class="fg"><label>তারিখ</label><input class="fi" type="date" id="lock-date"></div>
+          <div class="two">
+            <button class="btn br" onclick="lockDate()">🔒 লক করুন</button>
+            <button class="btn bo" onclick="unlockDate()">🔓 আনলক করুন</button>
+          </div>
+          <div id="locked-list" style="margin-top:13px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ADMIN CHECKLIST MANAGEMENT ═══ -->
+    <div class="page" id="pg-tasks">
+      <div class="sec-hd">
+        <div class="sec-t">📋 কাজের তালিকা পরিচালনা</div>
+      </div>
+      <div class="card" style="background:rgba(200,64,26,.07);border-color:rgba(200,64,26,.25);margin-bottom:13px;">
+        <div style="font-size:.82rem;color:var(--TM);line-height:1.6;">
+          💡 এখানে প্রতিটি বিভাগের জন্য কাজের তালিকা তৈরি করুন। কর্মচারীরা লগইন করলে তাদের বিভাগের কাজগুলো চেকলিস্ট আকারে দেখতে ও টিক দিতে পারবে।
+        </div>
+      </div>
+      <div id="dept-task-list"><div class="empty-s"><div class="ei">📋</div><p>প্রথমে Settings-এ বিভাগ তৈরি করুন</p></div></div>
+    </div>
+
+    <!-- ═══ ADMIN REPORTS ═══ -->
+    <div class="page" id="pg-reports">
+      <div class="sec-t" style="margin-bottom:13px;">📊 রিপোর্ট ও বিশ্লেষণ</div>
+      <div class="tabs">
+        <button class="tab on" onclick="repTab('daily',this)">দৈনিক</button>
+        <button class="tab" onclick="repTab('perf',this)">পারফরম্যান্স</button>
+        <button class="tab" onclick="repTab('tasks',this)">কাজের অগ্রগতি</button>
+        <button class="tab" onclick="repTab('analytics',this)">বিশ্লেষণ</button>
+      </div>
+      <div id="rep-daily"><div id="daily-list"><div class="empty-s"><div class="ei">📋</div><p>রিপোর্ট নেই</p></div></div></div>
+      <div id="rep-perf" style="display:none;"><div class="card"><div class="card-t" style="margin-bottom:11px;">🏆 পারফরম্যান্স স্কোর</div><div id="perf-list"></div></div></div>
+      <div id="rep-tasks" style="display:none;"><div id="task-report-list"></div></div>
+      <div id="rep-analytics" style="display:none;">
+        <div class="card" style="margin-bottom:11px;"><div class="card-t" style="margin-bottom:11px;">📈 বিভাগ ভিত্তিক কার্যকারিতা</div><div id="dept-analytics"></div></div>
+        <div class="card"><div class="card-t" style="margin-bottom:11px;">🏪 শাখা তুলনা</div><div id="branch-analytics"></div></div>
+      </div>
+    </div>
+
+    <!-- ═══ ADMIN MESSAGES ═══ -->
+    <div class="page" id="pg-messages">
+      <div class="sec-t" style="margin-bottom:13px;">💬 মেসেজ সেন্টার</div>
+      <div id="conv-list"><div class="empty-s"><div class="ei">💬</div><p>কোনো কথোপকথন নেই</p></div></div>
+    </div>
+
+    <!-- ═══ ADMIN SETTINGS ═══ -->
+    <div class="page" id="pg-settings">
+      <div class="sec-t" style="margin-bottom:13px;">⚙️ অ্যাডমিন সেটিংস</div>
+      <div class="tabs">
+        <button class="tab on" onclick="setTab('dept',this)">বিভাগ</button>
+        <button class="tab" onclick="setTab('branch',this)">শাখা</button>
+        <button class="tab" onclick="setTab('shift',this)">শিফট</button>
+        <button class="tab" onclick="setTab('staff',this)">কর্মচারী</button>
+      </div>
+      <div id="st-dept">
+        <div class="sec-hd"><div class="card-t">বিভাগ ও দায়িত্ব</div><button class="btn bp btn-s" onclick="openMo('mo-dept')">+ যোগ করুন</button></div>
+        <div id="dept-list"></div>
+      </div>
+      <div id="st-branch" style="display:none;">
+        <div class="sec-hd"><div class="card-t">শাখার তালিকা</div><button class="btn bp btn-s" onclick="openMo('mo-branch')">+ যোগ করুন</button></div>
+        <div id="branch-list"></div>
+      </div>
+      <div id="st-shift" style="display:none;">
+        <div class="sec-hd"><div class="card-t">শিফট</div><button class="btn bp btn-s" onclick="openMo('mo-shift')">+ যোগ করুন</button></div>
+        <div id="shift-list"></div>
+      </div>
+      <div id="st-staff" style="display:none;">
+        <div class="sec-hd"><div class="card-t">কর্মচারী প্রোফাইল</div><button class="btn bp btn-s" onclick="openAddStaff()">+ কর্মচারী যোগ</button></div>
+        <div id="staff-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══ USER HOME ═══ -->
+    <div class="page" id="pg-user">
+      <div class="welcome-card">
+        <div class="wc-inner">
+          <div class="wc-av" id="wc-av">?</div>
+          <div>
+            <div class="wc-name" id="wc-name">—</div>
+            <div class="wc-role" id="wc-role">—</div>
+            <div class="wc-branch" id="wc-branch">—</div>
+          </div>
+        </div>
+      </div>
+      <div id="user-notices"></div>
+
+      <!-- Attendance -->
+      <div class="card" id="att-card">
+        <div class="card-hd"><div class="card-t">⏰ আজকের উপস্থিতি</div><span id="att-clock" style="font-size:.76rem;color:var(--TM);"></span></div>
+        <div id="shift-sel">
+          <p style="font-size:.82rem;color:var(--TM);margin-bottom:9px;">শিফট বেছে নিন:</p>
+          <div id="shift-opts"></div>
+        </div>
+        <div id="att-done-area" style="display:none;">
+          <div class="att-done">
+            <div class="check-big">✅</div>
+            <div class="att-done-t">উপস্থিতি নিবন্ধিত!</div>
+            <div class="att-done-s" id="att-done-time"></div>
+          </div>
+        </div>
+        <button class="btn bp btn-f" id="att-btn" onclick="markAtt()" style="margin-top:10px;">✅ উপস্থিতি চিহ্নিত করুন</button>
+      </div>
+
+      <!-- CHECKLIST -->
+      <div class="card" id="checklist-card">
+        <div class="card-hd">
+          <div class="card-t">📋 আজকের কাজের চেকলিস্ট</div>
+          <div id="cl-prog-label" style="font-size:.76rem;color:var(--TM);">০/০</div>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" id="cl-prog" style="width:0%"></div></div>
+        <div id="user-checklist" style="margin-top:11px;"><div class="empty-s"><div class="ei">📋</div><p>বিভাগের কাজ লোড হচ্ছে...</p></div></div>
+      </div>
+
+      <!-- Work Report -->
+      <div class="card">
+        <div class="card-hd"><div class="card-t">📝 দৈনিক কাজের রিপোর্ট</div></div>
+        <div class="fg"><label>আজকের কাজের সারসংক্ষেপ</label><textarea class="fi" id="rep-summary" placeholder="আজকে কী কী কাজ করেছেন বিস্তারিত লিখুন..."></textarea></div>
+        <div class="fg"><label>সমস্যা বা বিশেষ মন্তব্য</label><textarea class="fi" id="rep-issue" placeholder="কোনো সমস্যা বা মন্তব্য থাকলে লিখুন..."></textarea></div>
+        <button class="btn bp btn-f" onclick="submitReport()">📤 রিপোর্ট জমা দিন</button>
+      </div>
+
+      <!-- Emergency -->
+      <div class="card" style="border-color:rgba(239,68,68,.3);">
+        <div class="card-hd"><div class="card-t" style="color:var(--RE);">🚨 জরুরি সমস্যা রিপোর্ট</div></div>
+        <div class="two" style="margin-bottom:8px;">
+          <button class="btn br btn-s" onclick="sendEmg('গ্যাস সমস্যা')">🔥 গ্যাস সমস্যা</button>
+          <button class="btn br btn-s" onclick="sendEmg('স্টক শেষ')">📦 স্টক শেষ</button>
+        </div>
+        <div class="two">
+          <button class="btn br btn-s" onclick="sendEmg('যন্ত্র নষ্ট')">🔧 যন্ত্র নষ্ট</button>
+          <button class="btn bo btn-s" onclick="openMo('mo-emg')">✍️ কাস্টম</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ USER MESSAGES ═══ -->
+    <div class="page" id="pg-umsg">
+      <div class="sec-t" style="margin-bottom:13px;">💬 অ্যাডমিনের সাথে কথা</div>
+      <div class="conv-item" onclick="openUserChat()">
+        <div class="conv-av">🛡️</div>
+        <div class="conv-info">
+          <div class="conv-name">অ্যাডমিন / ম্যানেজমেন্ট</div>
+          <div class="conv-prev" id="user-last-msg">কথা শুরু করুন...</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="conv-time" id="user-last-time"></div>
+          <div class="conv-unread" id="user-unread-badge" style="display:none;margin-top:4px;">0</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <nav class="bnav" id="BNAV"></nav>
+</div><!-- /APP -->
+
+<!-- CHAT WINDOW -->
+<div id="CW">
+  <div class="cw-hd">
+    <div class="cw-back" onclick="closeChat()">←</div>
+    <div class="cw-av" id="cw-av">?</div>
+    <div><div class="cw-name" id="cw-name">—</div><div class="cw-status" id="cw-status">● সক্রিয়</div></div>
+  </div>
+  <div class="cw-msgs" id="cw-msgs"></div>
+  <div class="cw-input">
+    <textarea class="ci" id="ci" placeholder="মেসেজ লিখুন..." rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
+    <button class="cs" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- NOTICE -->
+<div class="mo" id="mo-notice">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">📢 নোটিশ পাঠান</div>
+  <div class="fg"><label>ধরন</label><select class="fi" id="n-type"><option value="notice">সাধারণ নোটিশ</option><option value="alert">সতর্কতা</option><option value="emergency">জরুরি</option></select></div>
+  <div class="fg"><label>শিরোনাম *</label><input class="fi" type="text" id="n-title" placeholder="নোটিশের শিরোনাম"></div>
+  <div class="fg"><label>বার্তা</label><textarea class="fi" id="n-body" placeholder="বিস্তারিত..."></textarea></div>
+  <div class="fg"><label>শাখা</label><select class="fi" id="n-branch"><option value="all">সকল শাখা</option></select></div>
+  <div class="two"><button class="btn bp btn-f" onclick="sendNotice()">পাঠান</button><button class="btn bo" onclick="closeMo('mo-notice')">বাতিল</button></div>
+</div></div>
+
+<!-- ADD TASK MODAL -->
+<div class="mo" id="mo-task">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">➕ নতুন কাজ যোগ করুন</div>
+  <div id="mo-task-dept-name" style="font-size:.82rem;color:var(--TM);margin-bottom:13px;"></div>
+  <div class="fg"><label>কাজের নাম / বিবরণ *</label><input class="fi" type="text" id="task-text" placeholder="কাজের বিবরণ লিখুন..."></div>
+  <div class="fg"><label>অগ্রাধিকার</label>
+    <div class="priority-sel">
+      <button class="pri-btn sel-h" data-pri="h" onclick="selPri('h',this)">🔴 জরুরি</button>
+      <button class="pri-btn" data-pri="m" onclick="selPri('m',this)">🟡 মাঝারি</button>
+      <button class="pri-btn" data-pri="l" onclick="selPri('l',this)">🟢 সাধারণ</button>
+    </div>
+  </div>
+  <div class="fg"><label>সময়সীমা (ঐচ্ছিক)</label><input class="fi" type="time" id="task-deadline"></div>
+  <div class="two"><button class="btn bp btn-f" onclick="saveTask()">✅ যোগ করুন</button><button class="btn bo" onclick="closeMo('mo-task')">বাতিল</button></div>
+</div></div>
+
+<!-- ADD STAFF -->
+<div class="mo" id="mo-staff">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">👤 নতুন কর্মচারী যোগ</div>
+  <div class="fg"><label>সম্পূর্ণ নাম *</label><input class="fi" type="text" id="ns-name" placeholder="কর্মচারীর নাম"></div>
+  <div class="fg"><label>ফোন নম্বর</label><input class="fi" type="tel" id="ns-phone" placeholder="01XXXXXXXXX"></div>
+  <div class="fg"><label>বিভাগ *</label><select class="fi" id="ns-dept"><option value="">বেছে নিন</option></select></div>
+  <div class="fg"><label>শাখা *</label><select class="fi" id="ns-branch"><option value="">বেছে নিন</option></select></div>
+  <div class="fg"><label>৪ সংখ্যার PIN * <span style="font-size:.73rem;color:var(--TM);">(লগইনের জন্য)</span></label>
+    <input class="fi" type="number" id="ns-pin" placeholder="যেমন: 5823" min="1000" max="9999"></div>
+  <div class="two"><button class="btn bp btn-f" onclick="saveStaff()">✅ সংরক্ষণ</button><button class="btn bo" onclick="closeMo('mo-staff')">বাতিল</button></div>
+</div></div>
+
+<!-- DEPT -->
+<div class="mo" id="mo-dept">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">🏷️ নতুন বিভাগ</div>
+  <div class="fg"><label>বিভাগের নাম *</label><input class="fi" type="text" id="d-name" placeholder="যেমন: বাবুর্চি"></div>
+  <div class="fg"><label>ইমোজি আইকন</label><input class="fi" type="text" id="d-icon" placeholder="👨‍🍳"></div>
+  <div class="two"><button class="btn bp btn-f" onclick="saveDept()">সংরক্ষণ</button><button class="btn bo" onclick="closeMo('mo-dept')">বাতিল</button></div>
+</div></div>
+
+<!-- BRANCH -->
+<div class="mo" id="mo-branch">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">🏪 নতুন শাখা</div>
+  <div class="fg"><label>শাখার নাম *</label><input class="fi" type="text" id="b-name" placeholder="গুলশান শাখা"></div>
+  <div class="fg"><label>অবস্থান</label><input class="fi" type="text" id="b-loc" placeholder="ঢাকা, গুলশান-১"></div>
+  <div class="fg"><label>ম্যানেজার</label><input class="fi" type="text" id="b-mgr" placeholder="ম্যানেজারের নাম"></div>
+  <div class="two"><button class="btn bp btn-f" onclick="saveBranch()">সংরক্ষণ</button><button class="btn bo" onclick="closeMo('mo-branch')">বাতিল</button></div>
+</div></div>
+
+<!-- SHIFT -->
+<div class="mo" id="mo-shift">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">⏰ নতুন শিফট</div>
+  <div class="fg"><label>শিফটের নাম *</label><input class="fi" type="text" id="sh-name" placeholder="সকাল শিফট"></div>
+  <div class="two">
+    <div class="fg" style="margin:0;"><label>শুরু</label><input class="fi" type="time" id="sh-start"></div>
+    <div class="fg" style="margin:0;"><label>শেষ</label><input class="fi" type="time" id="sh-end"></div>
+  </div>
+  <div class="fg"><label>ধরন</label><select class="fi" id="sh-type"><option value="morning">সকাল</option><option value="evening">বিকাল/রাত</option><option value="special">বিশেষ</option></select></div>
+  <div class="two"><button class="btn bp btn-f" onclick="saveShift()">সংরক্ষণ</button><button class="btn bo" onclick="closeMo('mo-shift')">বাতিল</button></div>
+</div></div>
+
+<!-- EMERGENCY -->
+<div class="mo" id="mo-emg">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title" style="color:var(--RE);">🚨 জরুরি সমস্যা</div>
+  <div class="fg"><label>সমস্যার ধরন *</label><input class="fi" type="text" id="emg-title" placeholder="সমস্যার নাম"></div>
+  <div class="fg"><label>বিস্তারিত</label><textarea class="fi" id="emg-detail" placeholder="কী হয়েছে জানান..."></textarea></div>
+  <div class="two"><button class="btn br btn-f" onclick="submitEmg()">🚨 পাঠান</button><button class="btn bo" onclick="closeMo('mo-emg')">বাতিল</button></div>
+</div></div>
+
+<!-- LOGOUT -->
+<div class="mo" id="mo-logout">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">লগআউট করবেন?</div>
+  <p style="font-size:.86rem;color:var(--TM);margin-bottom:16px;">আপনি কি সত্যিই লগআউট করতে চান?</p>
+  <div class="two"><button class="btn br btn-f" onclick="doLogout()">হ্যাঁ, লগআউট</button><button class="btn bo btn-f" onclick="closeMo('mo-logout')">না</button></div>
+</div></div>
+
+<script>
+// ═══════════════════════════════════════
+//  FIREBASE
+// ═══════════════════════════════════════
+const FB = {
+  apiKey:"AIzaSyARd6CoYKhRpsk-S5dTRmC2vVv9U1uMytk",
+  authDomain:"kd-operation-system.firebaseapp.com",
+  databaseURL:"https://kd-operation-system-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"kd-operation-system",
+  storageBucket:"kd-operation-system.firebasestorage.app",
+  messagingSenderId:"66423823775",
+  appId:"1:66423823775:web:0ffff4b48e14617ca631aa"
+};
+let db, auth;
+function initFB() {
+  try {
+    firebase.initializeApp(FB);
+    db = firebase.database();
+    auth = firebase.auth();
+    db.ref('.info/connected').on('value', s => {
+      const ok = s.val();
+      const p = document.getElementById('live-pill');
+      if(p) p.innerHTML = ok ? '<div class="live-dot"></div>লাইভ' : '<div class="live-dot" style="background:var(--YE)"></div>অফলাইন';
+    });
+    return true;
+  } catch(e) { console.error(e); return false; }
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+const TODAY = new Date().toISOString().split('T')[0];
+const S = {
+  isAdmin:false, user:null,
+  depts:{}, branches:{}, shifts:{}, staff:{},
+  attendance:{}, reports:{}, notices:{}, tasks:{}, lockedDates:{},
+  checklist:{}, // {taskKey: bool}
+  selShift:null, selStaff:null,
+  pinBuf:'',
+  taskDeptKey:null, taskPri:'h',
+  chatStaffKey:null,
+  allStaff:[],
+};
+
+// ═══════════════════════════════════════
+//  STARTUP
+// ═══════════════════════════════════════
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const ls = document.getElementById('LS');
+    ls.style.opacity = '0';
+    setTimeout(() => {
+      ls.style.display = 'none';
+      if(initFB()) { showLogin(); checkPWA(); }
+      else alert('Firebase সংযোগে সমস্যা। পেজ রিফ্রেশ করুন।');
+    }, 380);
+  }, 2200);
+});
+
+function showLogin() {
+  document.getElementById('APP').style.display='none';
+  document.getElementById('LOGIN').style.display = 'block';
+  loadBranches();
+}
+
+// ═══════════════════════════════════════
+//  NETWORK
+// ═══════════════════════════════════════
+window.addEventListener('offline', () => document.getElementById('OB').style.display = 'block');
+window.addEventListener('online', () => { document.getElementById('OB').style.display = 'none'; syncQ(); });
+
+function dbSet(path, data) {
+  if(!navigator.onLine) { addQ(path,data); return; }
+  db.ref(path).set(data);
+}
+function dbPush(path, data) {
+  if(!navigator.onLine) { addQ(path+'/'+Date.now(),data); return; }
+  return db.ref(path).push(data);
+}
+function addQ(path,data) {
+  const q = JSON.parse(localStorage.getItem('kdq')||'[]');
+  q.push({path,data}); localStorage.setItem('kdq',JSON.stringify(q));
+}
+function syncQ() {
+  const q = JSON.parse(localStorage.getItem('kdq')||'[]');
+  if(!q.length) return;
+  q.forEach(i => db.ref(i.path).set(i.data));
+  localStorage.removeItem('kdq');
+  toast('s','অফলাইন ডেটা সিঙ্ক হয়েছে!');
+}
+
+// ═══════════════════════════════════════
+//  PWA
+// ═══════════════════════════════════════
+let deferredPWA;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPWA = e;
+  document.getElementById('IB').classList.add('show');
+});
+function pwaInstall() {
+  if(!deferredPWA) return;
+  deferredPWA.prompt();
+  deferredPWA.userChoice.then(() => { deferredPWA=null; document.getElementById('IB').classList.remove('show'); });
+}
+function checkPWA() {
+  if(window.matchMedia('(display-mode:standalone)').matches || window.navigator.standalone)
+    document.getElementById('IB').classList.remove('show');
+}
+
+// ═══════════════════════════════════════
+//  LOGIN TYPE
+// ═══════════════════════════════════════
+let loginType = 'admin';
+function setLT(t) {
+  loginType = t;
+  document.getElementById('tt-admin').classList.toggle('on', t==='admin');
+  document.getElementById('tt-staff').classList.toggle('on', t==='staff');
+  document.getElementById('admin-form').style.display = t==='admin'?'block':'none';
+  document.getElementById('staff-form').style.display = t==='staff'?'block':'none';
+  if(t==='staff') loadAllStaff();
+}
+
+// ── ADMIN LOGIN ──
+function adminLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  if(!email||!pass) { toast('e','ইমেইল ও পাসওয়ার্ড দিন'); return; }
+  const btn = document.getElementById('l-btn');
+  btn.disabled=true; btn.textContent='লগইন হচ্ছে...';
+  auth.signInWithEmailAndPassword(email,pass)
+    .then(c => {
+      S.isAdmin=true;
+      S.user = {uid:c.user.uid,email,name:'অ্যাডমিন',role:'admin'};
+      startAdmin();
+    })
+    .catch(() => {
+      toast('e','লগইন ব্যর্থ! পাসওয়ার্ড চেক করুন।');
+      btn.disabled=false; btn.textContent='লগইন করুন';
+    });
+}
+
+// ── STAFF SEARCH & PIN ──
+function loadAllStaff() {
+  db.ref('staff_profiles').once('value', s => {
+    const d = s.val()||{};
+    S.allStaff = Object.entries(d).map(([k,v])=>({...v,key:k}));
+    loadBranches();
+    renderStaffSearch('');
+  });
+}
+function searchStaff() {
+  renderStaffSearch(document.getElementById('sf-search').value.toLowerCase());
+}
+function renderStaffSearch(q) {
+  const c = document.getElementById('sf-results');
+  const list = q ? S.allStaff.filter(s=>(s.name||'').toLowerCase().includes(q)||(s.dept||'').toLowerCase().includes(q)) : S.allStaff.slice(0,8);
+  if(!list.length) { c.innerHTML='<p style="font-size:.8rem;color:var(--TM);text-align:center;padding:12px;">পাওয়া যায়নি</p>'; return; }
+  c.innerHTML = list.map(s=>`
+    <div class="s-item" onclick="selectStaff('${s.key}')">
+      <div class="s-av">${h(s.name||'?')[0]}</div>
+      <div class="s-info">
+        <div class="s-name">${h(s.name||'—')}</div>
+        <div class="s-role">${h(s.dept||'')} • ${h(S.branches[s.branch]?.name||s.branch||'')}</div>
+      </div>
+      <span style="color:var(--PL);font-size:.9rem;">›</span>
+    </div>`).join('');
+}
+function selectStaff(key) {
+  const s = S.allStaff.find(x=>x.key===key);
+  if(!s) return;
+  S.selStaff=s; S.pinBuf='';
+  document.getElementById('sf-step1').style.display='none';
+  document.getElementById('sf-step2').style.display='block';
+  document.getElementById('sf-av').textContent=(s.name||'?')[0];
+  document.getElementById('sf-name').textContent=s.name||'—';
+  document.getElementById('sf-role').textContent=(s.dept||'')+' • '+(S.branches[s.branch]?.name||s.branch||'');
+  document.getElementById('pin-err').textContent='';
+  updatePinDots();
+}
+function sfBack() {
+  S.selStaff=null; S.pinBuf='';
+  document.getElementById('sf-step1').style.display='block';
+  document.getElementById('sf-step2').style.display='none';
+  document.getElementById('pin-err').textContent='';
+}
+// PIN keyboard - touch events for iOS
+document.getElementById('pin-kb').addEventListener('click', e => {
+  const btn = e.target.closest('.pk');
+  if(!btn) return;
+  if(btn.dataset.del) { pinDel(); return; }
+  if(btn.dataset.back) { sfBack(); return; }
+  const n = btn.dataset.n;
+  if(n !== undefined) pinPress(n);
+});
+function pinPress(d) {
+  if(S.pinBuf.length>=4) return;
+  S.pinBuf+=d; updatePinDots();
+  if(S.pinBuf.length===4) setTimeout(verifyPin,180);
+}
+function pinDel() { S.pinBuf=S.pinBuf.slice(0,-1); updatePinDots(); document.getElementById('pin-err').textContent=''; }
+function updatePinDots() {
+  for(let i=0;i<4;i++) {
+    const d=document.getElementById('pd'+i);
+    if(d) d.classList.toggle('on', i<S.pinBuf.length);
+  }
+}
+function verifyPin() {
+  if(!S.selStaff) return;
+  if(String(S.selStaff.pin)===S.pinBuf) {
+    document.getElementById('pin-err').textContent='';
+    S.isAdmin=false;
+    S.user={key:S.selStaff.key,name:S.selStaff.name,dept:S.selStaff.dept,branch:S.selStaff.branch,role:'staff'};
+    startStaff();
+  } else {
+    document.getElementById('pin-err').textContent='❌ ভুল PIN! আবার চেষ্টা করুন';
+    S.pinBuf=''; updatePinDots();
+    const kb=document.getElementById('pin-kb');
+    kb.classList.add('shake');
+    setTimeout(()=>kb.classList.remove('shake'),350);
+  }
+}
+
+// ═══════════════════════════════════════
+//  ADMIN START
+// ═══════════════════════════════════════
+function startAdmin() {
+  document.getElementById('LOGIN').style.display='none';
+  const app=document.getElementById('APP');
+  app.style.display='flex';
+  document.getElementById('nav-name').textContent='অ্যাডমিন';
+  document.getElementById('nav-av').textContent='A';
+  document.getElementById('nav-sub').textContent='অ্যাডমিন প্যানেল';
+  buildAdminNav();
+  subscribeAdmin();
+  showPage('dashboard');
+  initYears();
+  setInterval(clockTick,1000); clockTick();
+}
+
+function buildAdminNav() {
+  document.getElementById('BNAV').innerHTML=`
+    <div class="bni on" onclick="aN('dashboard',this)" id="bn0"><div class="bni-bar"></div><div class="ic">📊</div><span>ড্যাশবোর্ড</span></div>
+    <div class="bni" onclick="aN('tasks',this)" id="bn1"><div class="bni-bar"></div><div class="ic">📋</div><span>চেকলিস্ট</span></div>
+    <div class="bni" onclick="aN('reports',this)" id="bn2"><div class="bni-bar"></div><div class="ic">📊</div><span>রিপোর্ট</span></div>
+    <div class="bni" onclick="aN('messages',this)" id="bn3"><div class="bni-bar"></div><div class="ic">💬</div><span>মেসেজ</span><span class="bni-badge" id="ab-badge" style="display:none">0</span></div>
+    <div class="bni" onclick="aN('settings',this)" id="bn4"><div class="bni-bar"></div><div class="ic">⚙️</div><span>সেটিংস</span></div>
+  `;
+}
+function aN(pg, el) {
+  document.querySelectorAll('#BNAV .bni').forEach(i=>{i.classList.remove('on');const b=i.querySelector('.bni-bar');if(b)b.style.display='none';});
+  el.classList.add('on');
+  const b=el.querySelector('.bni-bar');if(b)b.style.display='block';
+  showPage(pg);
+  if(pg==='attendance') {document.getElementById('sel-month').value=new Date().getMonth();}
+  if(pg==='messages') loadConvList();
+  if(pg==='tasks') renderDeptTaskList();
+}
+
+// ═══════════════════════════════════════
+//  STAFF START
+// ═══════════════════════════════════════
+function startStaff() {
+  const u=S.user;
+  document.getElementById('LOGIN').style.display='none';
+  const app=document.getElementById('APP');
+  app.style.display='flex';
+  document.getElementById('nav-name').textContent=u.name;
+  document.getElementById('nav-av').textContent=(u.name||'?')[0];
+  document.getElementById('nav-sub').textContent=u.dept||'কর্মচারী';
+  document.getElementById('wc-av').textContent=(u.name||'?')[0];
+  document.getElementById('wc-name').textContent=u.name;
+  document.getElementById('wc-role').textContent=u.dept||'';
+  loadBranches(()=>{
+    document.getElementById('wc-branch').textContent=S.branches[u.branch]?.name||u.branch||'';
+  });
+  buildStaffNav();
+  subscribeStaff();
+  showPage('user');
+  loadUserChecklist();
+  loadShifts();
+  checkTodayAtt();
+  setInterval(clockTick,1000); clockTick();
+}
+
+function buildStaffNav() {
+  document.getElementById('BNAV').innerHTML=`
+    <div class="bni on" onclick="sN('user',this)"><div class="bni-bar"></div><div class="ic">🏠</div><span>হোম</span></div>
+    <div class="bni" onclick="sN('umsg',this)"><div class="bni-bar"></div><div class="ic">💬</div><span>মেসেজ</span><span class="bni-badge" id="sb-badge" style="display:none">0</span></div>
+  `;
+}
+function sN(pg,el) {
+  document.querySelectorAll('#BNAV .bni').forEach(i=>{i.classList.remove('on');const b=i.querySelector('.bni-bar');if(b)b.style.display='none';});
+  el.classList.add('on');
+  const b=el.querySelector('.bni-bar');if(b)b.style.display='block';
+  showPage(pg);
+  if(pg==='umsg') listenUserMsgPreview();
+}
+
+function showPage(id) {
+  document.querySelectorAll('#PAGES .page').forEach(p=>p.classList.remove('on'));
+  const pg=document.getElementById('pg-'+id);
+  if(pg) pg.classList.add('on');
+}
+// APP shown after login
+
+// ═══════════════════════════════════════
+//  ADMIN REALTIME SUBSCRIPTIONS
+// ═══════════════════════════════════════
+function subscribeAdmin() {
+  db.ref('departments').on('value', s=>{S.depts=s.val()||{};renderDeptList();renderDeptTaskList();fillStaffDepts();fillNoticeBranch();});
+  db.ref('branches').on('value', s=>{S.branches=s.val()||{};renderBranchList();fillStaffBranch();fillNoticeBranch();loadBranches();});
+  db.ref('shifts').on('value', s=>{S.shifts=s.val()||{};renderShiftList();});
+  db.ref('staff_profiles').on('value', s=>{S.staff=s.val()||{};S.allStaff=Object.entries(S.staff).map(([k,v])=>({...v,key:k}));renderStaffList();});
+  db.ref('attendance/'+TODAY).on('value', s=>{S.attendance=s.val()||{};renderAttLive();renderFullAtt();renderTaskProg();renderBranchStat();updateStats();});
+  db.ref('reports/'+TODAY).on('value', s=>{S.reports=s.val()||{};renderDailyReports();renderPerf();renderAnalytics();});
+  db.ref('notices').orderByChild('ts').limitToLast(30).on('value', s=>{S.notices=s.val()||{};renderNotices();renderAlerts();});
+  db.ref('lockedDates').on('value', s=>{S.lockedDates=s.val()||{};renderLockedList();});
+  // Tasks - subscribe to all dept tasks
+  db.ref('tasks').on('value', s=>{S.tasks=s.val()||{};renderDeptTaskList();renderTaskProg();renderTaskReport();});
+  // Unread msg badge
+  db.ref('messages/admin_channel').orderByChild('ts').limitToLast(100).on('value', s=>{
+    const m=s.val()||{};
+    const n=Object.values(m).filter(x=>x.senderRole!=='admin'&&!x.readByAdmin).length;
+    const b=document.getElementById('ab-badge');
+    if(b){b.style.display=n>0?'block':'none';b.textContent=n;}
+  });
+}
+
+// ═══════════════════════════════════════
+//  STAFF REALTIME SUBSCRIPTIONS
+// ═══════════════════════════════════════
+function subscribeStaff() {
+  db.ref('notices').orderByChild('ts').limitToLast(5).on('value',s=>renderUserNotices(s.val()||{}));
+  db.ref('messages/admin_channel').orderByChild('ts').limitToLast(80).on('value', s=>{
+    const m=s.val()||{};
+    const me=S.user.key;
+    const n=Object.values(m).filter(x=>x.staffKey===me&&x.senderRole==='admin'&&!x.readByStaff).length;
+    const b=document.getElementById('sb-badge');
+    if(b){b.style.display=n>0?'block':'none';b.textContent=n;}
+  });
+}
+function listenUserMsgPreview() {
+  const me=S.user.key;
+  db.ref('messages/admin_channel').orderByChild('ts').limitToLast(50).once('value', s=>{
+    const m=Object.values(s.val()||{}).filter(x=>x.staffKey===me).sort((a,b)=>b.ts-a.ts);
+    if(m.length){
+      const lm=document.getElementById('user-last-msg');
+      const lt=document.getElementById('user-last-time');
+      if(lm) lm.textContent=m[0].text||'';
+      if(lt) lt.textContent=fmtTime(m[0].ts);
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════
+function updateStats() {
+  const present=Object.keys(S.attendance).length;
+  const total=Object.keys(S.staff).length;
+  const reps=Object.keys(S.reports).length;
+  const alerts=Object.values(S.notices).filter(n=>n.type==='emergency').length;
+  document.getElementById('st-present').textContent=present;
+  document.getElementById('st-absent').textContent=Math.max(0,total-present);
+  document.getElementById('st-pending').textContent=Math.max(0,present-reps);
+  document.getElementById('st-alerts').textContent=alerts;
+}
+
+// ═══════════════════════════════════════
+//  CHECKLIST SYSTEM — ADMIN SIDE
+// ═══════════════════════════════════════
+function renderDeptTaskList() {
+  const c=document.getElementById('dept-task-list');
+  if(!c) return;
+  const depts=S.depts;
+  if(!Object.keys(depts).length){c.innerHTML='<div class="empty-s"><div class="ei">📋</div><p>প্রথমে Settings-এ বিভাগ তৈরি করুন</p></div>';return;}
+  c.innerHTML=Object.entries(depts).map(([dk,d])=>{
+    const dTasks=Object.entries(S.tasks[dk]||{});
+    const count=dTasks.length;
+    return `
+    <div class="dept-task-section">
+      <div class="dts-head" onclick="toggleDTS('dts-${dk}',this)">
+        <div class="dts-icon">${d.icon||'🏷️'}</div>
+        <div class="dts-info">
+          <div class="dts-name">${h(d.name||'—')}</div>
+          <div class="dts-count">${count} টি কাজ</div>
+        </div>
+        <div class="dts-arrow" id="arr-${dk}">›</div>
+      </div>
+      <div class="dts-body" id="dts-${dk}">
+        <div style="margin-bottom:10px;">
+          ${dTasks.map(([tk,t])=>`
+            <div class="task-row">
+              <div class="task-pri-dot ${t.pri||'m'}"></div>
+              <div class="task-text">${h(t.text||'')}</div>
+              ${t.deadline?`<div class="task-deadline">⏰ ${t.deadline}</div>`:''}
+              <button class="task-del" onclick="openEditTask('${dk}','${tk}')" style="color:var(--BL);">✏️</button>
+              <button class="task-del" onclick="deleteTask('${dk}','${tk}')">🗑️</button>
+            </div>`).join('')}
+          ${count===0?'<p style="font-size:.8rem;color:var(--TM);text-align:center;padding:8px;">এখনো কোনো কাজ নেই</p>':''}
+        </div>
+        <button class="btn bp btn-s btn-f" onclick="openAddTask('${dk}','${h(d.name||'')}')">+ নতুন কাজ যোগ করুন</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDTS(id, headEl) {
+  const body=document.getElementById(id);
+  const arr=headEl.querySelector('.dts-arrow');
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  if(arr) arr.classList.toggle('open',!isOpen);
+}
+
+let selPriVal='h';
+function openAddTask(deptKey, deptName) {
+  S.taskDeptKey=deptKey; selPriVal='h';
+  document.getElementById('mo-task-dept-name').textContent='বিভাগ: '+deptName;
+  document.getElementById('task-text').value='';
+  document.getElementById('task-deadline').value='';
+  document.querySelectorAll('.pri-btn').forEach(b=>{b.className='pri-btn';b.classList.add('sel-'+b.dataset.pri);if(b.dataset.pri==='h')b.classList.add('sel-h');else b.classList.remove('sel-m','sel-l');});
+  // Reset pri buttons
+  document.querySelectorAll('.pri-btn').forEach(b=>b.classList.remove('sel-h','sel-m','sel-l'));
+  document.querySelector('.pri-btn[data-pri="h"]').classList.add('sel-h');
+  openMo('mo-task');
+}
+function selPri(p, btn) {
+  selPriVal=p;
+  document.querySelectorAll('.pri-btn').forEach(b=>b.classList.remove('sel-h','sel-m','sel-l'));
+  btn.classList.add('sel-'+p);
+}
+function saveTask() {
+  const txt=document.getElementById('task-text').value.trim();
+  if(!txt){toast('e','কাজের বিবরণ লিখুন');return;}
+  const dl=document.getElementById('task-deadline').value;
+  dbPush('tasks/'+S.taskDeptKey, {text:txt,pri:selPriVal,deadline:dl,createdAt:Date.now()});
+  closeMo('mo-task');
+  toast('s','কাজ যোগ হয়েছে!');
+}
+function deleteTask(deptKey,taskKey) {
+  if(!confirm('এই কাজ মুছবেন?')) return;
+  db.ref('tasks/'+deptKey+'/'+taskKey).remove();
+  toast('i','মুছে গেছে');
+}
+
+// ═══════════════════════════════════════
+//  CHECKLIST — USER SIDE
+// ═══════════════════════════════════════
+function loadUserChecklist() {
+  const u=S.user;
+  const container=document.getElementById('user-checklist');
+
+  // Find dept key
+  db.ref('departments').once('value', ds=>{
+    const depts=ds.val()||{};
+    const deptEntry=Object.entries(depts).find(([k,d])=>d.name===u.dept);
+    if(!deptEntry){
+      container.innerHTML='<div class="empty-s"><p>এই বিভাগের কাজের তালিকা তৈরি হয়নি।<br>অ্যাডমিনকে জানান।</p></div>';
+      return;
+    }
+    const deptKey=deptEntry[0];
+    // Load today's checked state from firebase
+    const checkPath='checklist_state/'+TODAY+'/'+u.key;
+    db.ref('tasks/'+deptKey).on('value', ts=>{
+      const tasks=ts.val()||{};
+      // Load checked state
+      db.ref(checkPath).once('value', cs=>{
+        S.checklist=cs.val()||{};
+        renderUserChecklist(tasks, deptKey, checkPath);
+      });
+    });
+    // Also listen to checklist state changes
+    db.ref(checkPath).on('value', cs=>{
+      S.checklist=cs.val()||{};
+      // Re-render if tasks loaded
+      db.ref('tasks/'+deptKey).once('value', ts=>{
+        renderUserChecklist(ts.val()||{}, deptKey, checkPath);
+      });
+    });
+  });
+}
+
+function renderUserChecklist(tasks, deptKey, checkPath) {
+  const container=document.getElementById('user-checklist');
+  const keys=Object.keys(tasks);
+  if(!keys.length){
+    container.innerHTML='<div class="empty-s"><div class="ei">📋</div><p>বিভাগের কাজের তালিকা এখনো তৈরি হয়নি</p></div>';
+    updateClProg(0,0); return;
+  }
+  // Sort: high priority first
+  const sorted=Object.entries(tasks).sort(([,a],[,b])=>{
+    const ord={h:0,m:1,l:2};
+    return (ord[a.pri]||1)-(ord[b.pri]||1);
+  });
+  const total=sorted.length;
+  const done=sorted.filter(([k])=>S.checklist[k]).length;
+  container.innerHTML=sorted.map(([k,t])=>`
+    <div class="cl-item ${S.checklist[k]?'done':''}" onclick="toggleCL('${k}','${checkPath}')">
+      <div class="cl-box"></div>
+      <div class="cl-body">
+        <div class="cl-title">${h(t.text||'')}</div>
+        <div class="cl-meta">
+          <span class="cl-pri ${t.pri||'m'}">${t.pri==='h'?'🔴 জরুরি':t.pri==='m'?'🟡 মাঝারি':'🟢 সাধারণ'}</span>
+          ${t.deadline?`<span class="cl-time">⏰ ${t.deadline}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+  updateClProg(done,total);
+  // Save progress to reports
+  dbSet('task_progress/'+TODAY+'/'+S.user.key,{name:S.user.name,dept:S.user.dept,branch:S.user.branch,done,total,ts:Date.now()});
+}
+
+function toggleCL(taskKey, checkPath) {
+  const newVal=!S.checklist[taskKey];
+  S.checklist[taskKey]=newVal;
+  dbSet(checkPath+'/'+taskKey, newVal);
+}
+
+function updateClProg(done,total) {
+  const pct=total?Math.round((done/total)*100):0;
+  document.getElementById('cl-prog-label').textContent=`${done}/${total} সম্পন্ন`;
+  document.getElementById('cl-prog').style.width=pct+'%';
+}
+
+// ═══════════════════════════════════════
+//  TASK PROGRESS (Admin dashboard)
+// ═══════════════════════════════════════
+function renderTaskProg() {
+  const c=document.getElementById('task-progress');
+  if(!c) return;
+  // Read from task_progress
+  db.ref('task_progress/'+TODAY).once('value', s=>{
+    const data=s.val()||{};
+    if(!Object.keys(data).length){
+      c.innerHTML='<div class="empty-s"><div class="ei">📊</div><p>কেউ এখনো কাজ শুরু করেননি</p></div>'; return;
+    }
+    c.innerHTML=Object.values(data).map(r=>{
+      const pct=r.total?Math.round((r.done/r.total)*100):0;
+      const col=pct>=80?'var(--GR)':pct>=50?'var(--YE)':'var(--RE)';
+      return `<div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:.86rem;font-weight:600;">${h(r.name||'—')} <span class="tag">${h(r.dept||'')}</span></span>
+          <span style="font-size:.78rem;color:${col};font-weight:700;">${pct}%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div style="font-size:.72rem;color:var(--TM);margin-top:3px;">${r.done||0}/${r.total||0} কাজ সম্পন্ন</div>
+      </div>`;
+    }).join('');
+  });
+}
+
+// Admin reports — task progress tab
+function renderTaskReport() {
+  const c=document.getElementById('task-report-list');
+  if(!c) return;
+  db.ref('task_progress/'+TODAY).once('value', s=>{
+    const data=s.val()||{};
+    if(!Object.keys(data).length){c.innerHTML='<div class="empty-s"><div class="ei">📋</div><p>কোনো তথ্য নেই</p></div>';return;}
+    c.innerHTML=Object.entries(data).map(([key,r])=>{
+      const pct=r.total?Math.round((r.done/r.total)*100):0;
+      const col=pct>=80?'var(--GR)':pct>=50?'var(--YE)':'var(--RE)';
+      return `<div class="card" style="margin-bottom:9px;">
+        <div class="card-hd">
+          <div>
+            <div class="card-t">${h(r.name||'—')}</div>
+            <div style="font-size:.74rem;color:var(--TM);margin-top:2px;"><span class="tag">${h(r.dept||'')}</span> ${h(S.branches[r.branch]?.name||r.branch||'')}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.2rem;font-weight:800;color:${col};">${pct}%</div>
+            <div style="font-size:.7rem;color:var(--TM);">${r.done||0}/${r.total||0}</div>
+          </div>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  });
+}
+
+// ═══════════════════════════════════════
+//  ATTENDANCE
+// ═══════════════════════════════════════
+function renderAttLive() {
+  const c=document.getElementById('att-live');
+  const a=S.attendance;
+  if(!Object.keys(a).length){c.innerHTML='<div class="empty-s"><div class="ei">👥</div><p>কেউ উপস্থিতি দেননি</p></div>';return;}
+  c.innerHTML=Object.values(a).map(x=>`
+    <div class="si">
+      <div class="si-av" style="background:rgba(200,64,26,.15);color:var(--PL);">${(h(x.name||'?'))[0]}</div>
+      <div class="si-info"><div class="si-name">${h(x.name||'—')}</div><div class="si-role">${h(x.dept||'')} • ${h(S.branches[x.branch]?.name||x.branch||'')} • ${h(x.shift||'')}</div></div>
+      <span class="pill pill-g">✅ ${x.time||''}</span>
+    </div>`).join('');
+}
+
+function renderFullAtt() {
+  const c=document.getElementById('att-full');
+  if(!c) return;
+  const q=(document.getElementById('att-q')?.value||'').toLowerCase();
+  const entries=Object.entries(S.attendance).filter(([k,a])=>!q||(a.name||'').toLowerCase().includes(q)||(a.dept||'').toLowerCase().includes(q));
+  if(!entries.length){c.innerHTML='<div class="empty-s"><div class="ei">📋</div><p>উপস্থিতি নেই</p></div>';return;}
+  c.innerHTML=`<table class="dt"><thead><tr><th>নাম</th><th>বিভাগ</th><th class="hm">শাখা</th><th>সময়</th></tr></thead><tbody>
+    ${entries.map(([k,a])=>`<tr><td><strong>${h(a.name||'—')}</strong></td><td><span class="tag">${h(a.dept||'—')}</span></td><td class="hm" style="font-size:.78rem;color:var(--TM);">${h(S.branches[a.branch]?.name||a.branch||'—')}</td><td style="font-size:.78rem;color:var(--TM);">${a.time||'—'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function renderBranchStat() {
+  const c=document.getElementById('branch-stat');
+  if(!c) return;
+  const br=S.branches;
+  if(!Object.keys(br).length){c.innerHTML='<div class="empty-s"><div class="ei">🏪</div><p>শাখা নেই</p></div>';return;}
+  c.innerHTML=Object.entries(br).map(([k,b])=>{
+    const cnt=Object.values(S.attendance).filter(a=>a.branch===k).length;
+    return `<div class="ab-row"><div class="ab-label">${h(b.name||'?')}</div>
+      <div class="ab-wrap"><div class="ab-fill" style="width:${Math.min(100,cnt*14)}%;background:var(--P);"></div></div>
+      <div class="ab-val">${cnt} জন</div></div>`;
+  }).join('');
+}
+
+function loadShifts() {
+  db.ref('shifts').once('value', s=>{
+    S.shifts=s.val()||{};
+    const c=document.getElementById('shift-opts');
+    const shifts=Object.entries(S.shifts);
+    if(!shifts.length) {
+      c.innerHTML=`<div class="shift-opt on" onclick="selShift('def','সাধারণ','morning',this)"><div class="sh-icon">⏰</div><div class="sh-info"><div class="sh-name">সাধারণ শিফট</div></div><div class="sh-radio" style="background:var(--P);border-color:var(--P);"><div style="width:7px;height:7px;border-radius:50%;background:#fff;"></div></div></div>`;
+      S.selShift={key:'def',name:'সাধারণ',type:'morning'};
+      return;
+    }
+    c.innerHTML=shifts.map(([k,s])=>`
+      <div class="shift-opt" onclick="selShift('${k}','${h(s.name)}','${s.type}',this)">
+        <div class="sh-icon">${s.type==='morning'?'🌅':s.type==='evening'?'🌙':'⭐'}</div>
+        <div class="sh-info"><div class="sh-name">${h(s.name)}</div><div class="sh-time">${s.start||''} — ${s.end||''}</div></div>
+        <div class="sh-radio"></div>
+      </div>`).join('');
+  });
+}
+function selShift(k,name,type,el) {
+  document.querySelectorAll('#shift-opts .shift-opt').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  S.selShift={key:k,name,type};
+}
+
+function checkTodayAtt() {
+  const u=S.user;
+  db.ref('attendance/'+TODAY+'/'+u.key).once('value', s=>{
+    if(s.val()) showAttDone(s.val().time);
+  });
+}
+function markAtt() {
+  if(!S.selShift){toast('e','শিফট বেছে নিন');return;}
+  if(S.lockedDates[TODAY.replace(/-/g,'')]){toast('e','এই তারিখ লক করা আছে!');return;}
+  const u=S.user;
+  const now=new Date();
+  const time=now.toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});
+  dbSet('attendance/'+TODAY+'/'+u.key,{name:u.name,dept:u.dept,branch:u.branch,shift:S.selShift.name,shiftType:S.selShift.type,time,status:'present',ts:Date.now(),staffKey:u.key});
+  showAttDone(time);
+  toast('s','উপস্থিতি নিবন্ধিত!');
+}
+function showAttDone(time) {
+  document.getElementById('shift-sel').style.display='none';
+  document.getElementById('att-done-area').style.display='block';
+  document.getElementById('att-done-time').textContent='সময়: '+time;
+  document.getElementById('att-btn').style.display='none';
+  document.getElementById('att-clock').textContent=time;
+}
+
+// ═══════════════════════════════════════
+//  NOTICES
+// ═══════════════════════════════════════
+function renderNotices() {
+  const a=document.getElementById('notices-area');
+  if(!a) return;
+  const items=Object.values(S.notices).filter(n=>n.type==='notice').slice(-3);
+  a.innerHTML=items.map(n=>`
+    <div class="notice"><div class="notice-icon">📢</div>
+    <div><div class="notice-t">${h(n.title||'নোটিশ')}</div><div class="notice-b">${h(n.body||'')}</div></div></div>`).join('');
+}
+function renderUserNotices(notices) {
+  const a=document.getElementById('user-notices');
+  if(!a) return;
+  const items=Object.values(notices).filter(n=>n.type!=='emergency').slice(-2);
+  a.innerHTML=items.map(n=>`
+    <div class="notice"><div class="notice-icon">${n.type==='alert'?'⚠️':'📢'}</div>
+    <div><div class="notice-t">${h(n.title||'নোটিশ')}</div><div class="notice-b">${h(n.body||'')}</div></div></div>`).join('');
+}
+function renderAlerts() {
+  const c=document.getElementById('alerts-list');
+  if(!c) return;
+  const items=Object.entries(S.notices).filter(([k,n])=>n.type==='emergency'||n.type==='alert').slice(-6).reverse();
+  if(!items.length){c.innerHTML='<div class="empty-s"><div class="ei">✅</div><p>কোনো সতর্কতা নেই</p></div>';return;}
+  c.innerHTML=items.map(([k,a])=>`
+    <div class="alert-it ${a.type==='alert'?'w':''}">
+      <span style="font-size:1.2rem;">${a.type==='emergency'?'🚨':'⚠️'}</span>
+      <div style="flex:1;min-width:0;">
+        <div class="alert-title">${h(a.title||'সতর্কতা')}</div>
+        <div class="alert-meta">${h(a.body||'')} ${a.sender?'• '+h(a.sender):''}</div>
+      </div>
+      <div class="alert-time">${fmtTime(a.ts)}</div>
+    </div>`).join('');
+}
+function sendNotice() {
+  const t=document.getElementById('n-title').value.trim();
+  if(!t){toast('e','শিরোনাম দিন');return;}
+  dbPush('notices',{type:document.getElementById('n-type').value,title:t,body:document.getElementById('n-body').value.trim(),ts:Date.now(),sender:'Admin',branch:document.getElementById('n-branch').value||'all'});
+  closeMo('mo-notice');
+  document.getElementById('n-title').value='';
+  document.getElementById('n-body').value='';
+  toast('s','নোটিশ পাঠানো হয়েছে!');
+}
+function fillNoticeBranch() {
+  const s=document.getElementById('n-branch');
+  if(!s) return;
+  s.innerHTML='<option value="all">সকল শাখা</option>'+Object.entries(S.branches).map(([k,b])=>`<option value="${k}">${h(b.name)}</option>`).join('');
+}
+
+// ═══════════════════════════════════════
+//  REPORTS
+// ═══════════════════════════════════════
+function renderDailyReports() {
+  const c=document.getElementById('daily-list');
+  if(!c) return;
+  const reps=S.reports;
+  if(!Object.keys(reps).length){c.innerHTML='<div class="empty-s"><div class="ei">📋</div><p>রিপোর্ট নেই</p></div>';return;}
+  c.innerHTML=Object.entries(reps).map(([k,r])=>`
+    <div class="card" style="margin-bottom:9px;">
+      <div class="card-hd">
+        <div><div class="card-t">${h(r.name||'—')}</div><div style="font-size:.73rem;color:var(--TM);margin-top:2px;"><span class="tag">${h(r.dept||'')}</span> ${h(S.branches[r.branch]?.name||r.branch||'')}</div></div>
+        <span style="font-size:.7rem;color:var(--TM);">${fmtTime(r.ts)}</span>
+      </div>
+      ${r.summary?`<p style="font-size:.82rem;color:var(--TM);line-height:1.6;margin-bottom:6px;">${h(r.summary)}</p>`:''}
+      ${r.issues?`<div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:8px;font-size:.78rem;color:#fca5a5;">⚠️ ${h(r.issues)}</div>`:''}
+    </div>`).join('');
+}
+function renderPerf() {
+  const c=document.getElementById('perf-list');
+  if(!c) return;
+  db.ref('task_progress/'+TODAY).once('value', s=>{
+    const data=s.val()||{};
+    if(!Object.keys(data).length){c.innerHTML='<div class="empty-s"><div class="ei">📊</div><p>ডেটা নেই</p></div>';return;}
+    c.innerHTML=Object.values(data).sort((a,b)=>{
+      const pa=a.total?a.done/a.total:0, pb=b.total?b.done/b.total:0;
+      return pb-pa;
+    }).map(r=>{
+      const pct=r.total?Math.round((r.done/r.total)*100):0;
+      const col=pct>=80?'var(--GR)':pct>=50?'var(--YE)':'var(--RE)';
+      return `<div class="si">
+        <div class="si-av" style="background:rgba(200,64,26,.14);color:var(--PL);">${(h(r.name||'?'))[0]}</div>
+        <div class="si-info"><div class="si-name">${h(r.name||'—')}</div><div class="si-role">${h(r.dept||'')}</div></div>
+        <div style="text-align:right;"><div style="font-size:1.1rem;font-weight:800;color:${col};">${pct}%</div><div style="font-size:.7rem;color:var(--TM);">${r.done||0}/${r.total||0}</div></div>
+      </div>`;
+    }).join('');
+  });
+}
+function renderAnalytics() {
+  const dc=document.getElementById('dept-analytics');
+  const bc=document.getElementById('branch-analytics');
+  if(dc) {
+    db.ref('task_progress/'+TODAY).once('value', s=>{
+      const data=Object.values(s.val()||{});
+      if(!Object.keys(S.depts).length){dc.innerHTML='<p style="font-size:.8rem;color:var(--TM);">বিভাগ নেই</p>';return;}
+      dc.innerHTML=Object.values(S.depts).map(d=>{
+        const dr=data.filter(r=>r.dept===d.name);
+        const avg=dr.length?Math.round(dr.reduce((a,r)=>a+(r.total?r.done/r.total*100:0),0)/dr.length):0;
+        return `<div class="ab-row"><div class="ab-label">${h(d.icon||'')} ${h(d.name||'?')}</div>
+          <div class="ab-wrap"><div class="ab-fill" style="width:${avg}%;background:${avg>=80?'var(--GR)':avg>=50?'var(--YE)':'var(--RE)'};"></div></div>
+          <div class="ab-val">${avg}%</div></div>`;
+      }).join('');
+    });
+  }
+  if(bc) {
+    if(!Object.keys(S.branches).length){bc.innerHTML='<p style="font-size:.8rem;color:var(--TM);">শাখা নেই</p>';return;}
+    bc.innerHTML=Object.entries(S.branches).map(([k,b])=>{
+      const cnt=Object.values(S.attendance).filter(a=>a.branch===k).length;
+      return `<div class="ab-row"><div class="ab-label">${h(b.name||'?')}</div>
+        <div class="ab-wrap"><div class="ab-fill" style="width:${Math.min(100,cnt*13)}%;background:var(--BL);"></div></div>
+        <div class="ab-val">${cnt} জন</div></div>`;
+    }).join('');
+  }
+}
+
+// ═══════════════════════════════════════
+//  WORK REPORT (user)
+// ═══════════════════════════════════════
+function submitReport() {
+  const u=S.user;
+  const summary=document.getElementById('rep-summary').value.trim();
+  const issues=document.getElementById('rep-issue').value.trim();
+  if(!summary){toast('e','সারসংক্ষেপ লিখুন');return;}
+  dbSet('reports/'+TODAY+'/'+u.key,{name:u.name,dept:u.dept,branch:u.branch,summary,issues,ts:Date.now()});
+  document.getElementById('rep-summary').value='';
+  document.getElementById('rep-issue').value='';
+  toast('s','রিপোর্ট জমা হয়েছে!');
+}
+
+// ═══════════════════════════════════════
+//  EMERGENCY
+// ═══════════════════════════════════════
+function sendEmg(type) {
+  const u=S.user;
+  dbPush('notices',{type:'emergency',title:'🚨 '+type,body:`${u.name} (${u.dept}) — ${S.branches[u.branch]?.name||u.branch}`,sender:u.name,branch:u.branch,ts:Date.now()});
+  toast('s','জরুরি সতর্কতা পাঠানো হয়েছে!');
+}
+function submitEmg() {
+  const t=document.getElementById('emg-title').value.trim();
+  const d=document.getElementById('emg-detail').value.trim();
+  if(!t){toast('e','সমস্যার ধরন লিখুন');return;}
+  const u=S.user;
+  dbPush('notices',{type:'emergency',title:'🚨 '+t,body:d,sender:u.name,branch:u.branch,ts:Date.now()});
+  closeMo('mo-emg');
+  document.getElementById('emg-title').value='';
+  document.getElementById('emg-detail').value='';
+  toast('s','পাঠানো হয়েছে!');
+}
+
+// ═══════════════════════════════════════
+//  MESSAGING
+// ═══════════════════════════════════════
+function loadConvList() {
+  const c=document.getElementById('conv-list');
+  if(!Object.keys(S.staff).length){c.innerHTML='<div class="empty-s"><div class="ei">💬</div><p>কোনো কর্মচারী নেই</p></div>';return;}
+  db.ref('messages/admin_channel').orderByChild('ts').limitToLast(200).on('value', s=>{
+    const all=s.val()||{};
+    // Latest msg per staff
+    const last={};
+    const unread={};
+    Object.values(all).forEach(m=>{
+      const sk=m.staffKey;
+      if(!sk) return;
+      if(!last[sk]||m.ts>last[sk].ts) last[sk]=m;
+      if(m.senderRole!=='admin'&&!m.readByAdmin) unread[sk]=(unread[sk]||0)+1;
+    });
+    c.innerHTML=Object.entries(S.staff).map(([key,s])=>`
+      <div class="conv-item" onclick="openAdminChat('${key}','${h(s.name||'?')}')">
+        <div class="conv-av">${h(s.name||'?')[0]}</div>
+        <div class="conv-info">
+          <div class="conv-name">${h(s.name||'—')} <span style="font-size:.7rem;color:var(--TM);">${h(s.dept||'')}</span></div>
+          <div class="conv-prev">${last[key]?h((last[key].text||'').substring(0,38)):'এখনো মেসেজ নেই'}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div class="conv-time">${last[key]?fmtTime(last[key].ts):''}</div>
+          ${unread[key]?`<div class="conv-unread" style="margin-top:3px;">${unread[key]}</div>`:''}
+        </div>
+      </div>`).join('');
+  });
+}
+
+function openAdminChat(staffKey,staffName) {
+  S.chatStaffKey=staffKey;
+  document.getElementById('cw-av').textContent=(staffName||'?')[0];
+  document.getElementById('cw-name').textContent=staffName;
+  document.getElementById('cw-status').textContent='● কর্মচারী';
+  openChatWin(staffKey,true);
+}
+function openUserChat() {
+  const u=S.user;
+  document.getElementById('cw-av').textContent='🛡️';
+  document.getElementById('cw-name').textContent='অ্যাডমিন / ম্যানেজমেন্ট';
+  document.getElementById('cw-status').textContent='● অ্যাডমিন';
+  openChatWin(u.key,false);
+}
+
+let chatRef;
+function openChatWin(staffKey, isAdmin) {
+  S.chatStaffKey=staffKey;
+  const win=document.getElementById('CW');
+  win.classList.add('open');
+  const msgBox=document.getElementById('cw-msgs');
+  msgBox.innerHTML='';
+  if(chatRef) chatRef.off();
+  chatRef=db.ref('messages/admin_channel').orderByChild('ts');
+  chatRef.on('value', snap=>{
+    const all=snap.val()||{};
+    const msgs=Object.entries(all).filter(([k,m])=>m.staffKey===staffKey).sort(([,a],[,b])=>a.ts-b.ts);
+    msgBox.innerHTML='';
+    msgs.forEach(([key,m])=>{
+      const mine=isAdmin?(m.senderRole==='admin'):(m.senderRole!=='admin');
+      const div=document.createElement('div');
+      div.className='mb '+(mine?'sent':'recv');
+      div.innerHTML=(!mine?`<div class="mb-sender">${h(m.senderName||'')}</div>`:'')+h(m.text||'')+`<div class="mt">${fmtTime(m.ts)}</div>`;
+      msgBox.appendChild(div);
+      // Mark read
+      if(isAdmin&&!m.readByAdmin&&m.senderRole!=='admin')
+        db.ref('messages/admin_channel/'+key+'/readByAdmin').set(true);
+      if(!isAdmin&&!m.readByStaff&&m.senderRole==='admin')
+        db.ref('messages/admin_channel/'+key+'/readByStaff').set(true);
+    });
+    msgBox.scrollTop=msgBox.scrollHeight;
+  });
+}
+function closeChat() {
+  document.getElementById('CW').classList.remove('open');
+  if(chatRef){chatRef.off();chatRef=null;}
+  document.getElementById('ci').value='';
+}
+function sendMsg() {
+  const ci=document.getElementById('ci');
+  const text=ci.value.trim();
+  if(!text||!S.chatStaffKey) return;
+  const u=S.user;
+  const staffKey=S.isAdmin?S.chatStaffKey:u.key;
+  const staffName=S.isAdmin?(S.staff[S.chatStaffKey]?.name||'?'):u.name;
+  dbPush('messages/admin_channel',{staffKey,staffName,text,senderRole:S.isAdmin?'admin':'staff',senderName:S.isAdmin?'অ্যাডমিন':u.name,ts:Date.now(),readByAdmin:S.isAdmin,readByStaff:!S.isAdmin});
+  ci.value=''; ci.style.height='auto';
+}
+
+// ═══════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════
+// DEPT
+function saveDept() {
+  const name=document.getElementById('d-name').value.trim();
+  const icon=document.getElementById('d-icon').value.trim()||'🏷️';
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('departments/dept_'+Date.now(),{name,icon});
+  closeMo('mo-dept');
+  document.getElementById('d-name').value='';document.getElementById('d-icon').value='';
+  toast('s','বিভাগ যোগ হয়েছে!');
+}
+function renderDeptList() {
+  const c=document.getElementById('dept-list');
+  if(!c) return;
+  const depts=S.depts;
+  if(!Object.keys(depts).length){c.innerHTML='<div class="empty-s"><div class="ei">🏷️</div><p>বিভাগ নেই</p></div>';return;}
+  c.innerHTML=Object.entries(depts).map(([k,d])=>`
+    <div class="card" style="margin-bottom:8px;">
+      <div class="card-hd">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span style="font-size:1.4rem;">${d.icon||'🏷️'}</span>
+          <div class="card-t">${h(d.name||'—')}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn bo btn-s" onclick="openEditDept('${k}')">✏️ এডিট</button>
+          <button class="btn br btn-s" onclick="confirmDelete('departments','${k}','বিভাগ')">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openEditDept(key) {
+  const d = S.depts[key];
+  if(!d) return;
+  document.getElementById('edit-dept-key').value = key;
+  document.getElementById('edit-d-name').value = d.name||'';
+  document.getElementById('edit-d-icon').value = d.icon||'';
+  openMo('mo-edit-dept');
+}
+function updateDept() {
+  const key = document.getElementById('edit-dept-key').value;
+  const name = document.getElementById('edit-d-name').value.trim();
+  const icon = document.getElementById('edit-d-icon').value.trim()||'🏷️';
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('departments/'+key, {...S.depts[key], name, icon});
+  closeMo('mo-edit-dept');
+  toast('s','বিভাগ আপডেট হয়েছে!');
+}
+
+// BRANCH
+function saveBranch() {
+  const name=document.getElementById('b-name').value.trim();
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('branches/br_'+Date.now(),{name,location:document.getElementById('b-loc').value.trim(),manager:document.getElementById('b-mgr').value.trim()});
+  closeMo('mo-branch');
+  ['b-name','b-loc','b-mgr'].forEach(id=>document.getElementById(id).value='');
+  toast('s','শাখা যোগ হয়েছে!');
+}
+function renderBranchList() {
+  const c=document.getElementById('branch-list');
+  if(!c) return;
+  const br=S.branches;
+  if(!Object.keys(br).length){c.innerHTML='<div class="empty-s"><div class="ei">🏪</div><p>শাখা নেই</p></div>';return;}
+  c.innerHTML=Object.entries(br).map(([k,b])=>`
+    <div class="card" style="margin-bottom:8px;">
+      <div class="card-hd">
+        <div><div class="card-t">🏪 ${h(b.name||'—')}</div><div style="font-size:.75rem;color:var(--TM);margin-top:2px;">📍 ${h(b.location||'')} ${b.manager?'• 👤 '+h(b.manager):''}</div></div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn bo btn-s" onclick="openEditBranch('${k}')">✏️ এডিট</button>
+          <button class="btn br btn-s" onclick="confirmDelete('branches','${k}','শাখা')">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openEditBranch(key) {
+  const b = S.branches[key];
+  if(!b) return;
+  document.getElementById('edit-branch-key').value = key;
+  document.getElementById('edit-b-name').value = b.name||'';
+  document.getElementById('edit-b-loc').value = b.location||'';
+  document.getElementById('edit-b-mgr').value = b.manager||'';
+  openMo('mo-edit-branch');
+}
+function updateBranch() {
+  const key = document.getElementById('edit-branch-key').value;
+  const name = document.getElementById('edit-b-name').value.trim();
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('branches/'+key, {
+    ...S.branches[key],
+    name,
+    location: document.getElementById('edit-b-loc').value.trim(),
+    manager: document.getElementById('edit-b-mgr').value.trim()
+  });
+  closeMo('mo-edit-branch');
+  toast('s','শাখা আপডেট হয়েছে!');
+}
+function loadBranches(cb) {
+  if(!db) return;
+  db.ref('branches').once('value', s=>{S.branches=s.val()||{};if(cb)cb();});
+}
+
+// SHIFT
+function saveShift() {
+  const name=document.getElementById('sh-name').value.trim();
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('shifts/sh_'+Date.now(),{name,start:document.getElementById('sh-start').value,end:document.getElementById('sh-end').value,type:document.getElementById('sh-type').value});
+  closeMo('mo-shift');
+  document.getElementById('sh-name').value='';
+  toast('s','শিফট যোগ হয়েছে!');
+}
+function renderShiftList() {
+  const c=document.getElementById('shift-list');
+  if(!c) return;
+  const sh=S.shifts;
+  if(!Object.keys(sh).length){c.innerHTML='<div class="empty-s"><div class="ei">⏰</div><p>শিফট নেই</p></div>';return;}
+  c.innerHTML=Object.entries(sh).map(([k,s])=>`
+    <div class="shift-opt" style="cursor:default;margin-bottom:8px;">
+      <div class="sh-icon">${s.type==='morning'?'🌅':s.type==='evening'?'🌙':'⭐'}</div>
+      <div class="sh-info"><div class="sh-name">${h(s.name||'—')}</div><div class="sh-time">${s.start||''} — ${s.end||''}</div></div>
+      <span class="shift-badge ${s.type==='morning'?'sb-m':s.type==='evening'?'sb-e':'sb-s'}">${s.type==='morning'?'সকাল':s.type==='evening'?'বিকাল':'বিশেষ'}</span>
+      <button class="btn bo btn-s" onclick="openEditShift('${k}')">✏️</button>
+      <button class="btn br btn-s" onclick="confirmDelete('shifts','${k}','শিফট')">🗑️</button>
+    </div>`).join('');
+}
+
+function openEditShift(key) {
+  const s = S.shifts[key];
+  if(!s) return;
+  document.getElementById('edit-shift-key').value = key;
+  document.getElementById('edit-sh-name').value = s.name||'';
+  document.getElementById('edit-sh-start').value = s.start||'';
+  document.getElementById('edit-sh-end').value = s.end||'';
+  document.getElementById('edit-sh-type').value = s.type||'morning';
+  openMo('mo-edit-shift');
+}
+function updateShift() {
+  const key = document.getElementById('edit-shift-key').value;
+  const name = document.getElementById('edit-sh-name').value.trim();
+  if(!name){toast('e','নাম দিন');return;}
+  dbSet('shifts/'+key, {
+    name,
+    start: document.getElementById('edit-sh-start').value,
+    end: document.getElementById('edit-sh-end').value,
+    type: document.getElementById('edit-sh-type').value
+  });
+  closeMo('mo-edit-shift');
+  toast('s','শিফট আপডেট হয়েছে!');
+}
+
+// STAFF
+function openAddStaff() {
+  fillStaffDepts(); fillStaffBranch();
+  openMo('mo-staff');
+}
+function fillStaffDepts() {
+  const s=document.getElementById('ns-dept');
+  if(!s) return;
+  const defs=['ম্যানেজার','ক্যাশিয়ার','সুপারভাইজার','বাবুর্চি','ক্লিনার','পার্সেলম্যান','জুস বার','বাজার ম্যান','ইনভেন্টরি'];
+  const items=Object.keys(S.depts).length?Object.values(S.depts).map(d=>d.name):defs;
+  s.innerHTML='<option value="">বেছে নিন</option>'+items.map(n=>`<option value="${n}">${n}</option>`).join('');
+}
+function fillStaffBranch() {
+  const s=document.getElementById('ns-branch');
+  if(!s) return;
+  s.innerHTML='<option value="">বেছে নিন</option>'+Object.entries(S.branches).map(([k,b])=>`<option value="${k}">${h(b.name)}</option>`).join('');
+}
+function saveStaff() {
+  const name=document.getElementById('ns-name').value.trim();
+  const phone=document.getElementById('ns-phone').value.trim();
+  const dept=document.getElementById('ns-dept').value;
+  const branch=document.getElementById('ns-branch').value;
+  const pin=document.getElementById('ns-pin').value.trim();
+  if(!name||!dept||!branch||!pin){toast('e','সব তথ্য পূরণ করুন');return;}
+  if(pin.length!==4||isNaN(pin)){toast('e','PIN ঠিক ৪ সংখ্যার হতে হবে');return;}
+  if(Object.values(S.staff).find(s=>String(s.pin)===pin)){toast('e','এই PIN ব্যবহৃত! ভিন্ন PIN দিন');return;}
+  const key='staff_'+Date.now();
+  dbSet('staff_profiles/'+key,{name,phone,dept,branch,pin:parseInt(pin),createdAt:Date.now()});
+  closeMo('mo-staff');
+  ['ns-name','ns-phone','ns-pin'].forEach(id=>document.getElementById(id).value='');
+  toast('s',`${name} যোগ হয়েছে! PIN: ${pin}`);
+}
+function renderStaffList() {
+  const c=document.getElementById('staff-list');
+  if(!c) return;
+  const staff=S.staff;
+  if(!Object.keys(staff).length){c.innerHTML='<div class="empty-s"><div class="ei">👤</div><p>কর্মচারী নেই। + কর্মচারী যোগ করুন।</p></div>';return;}
+  c.innerHTML=Object.entries(staff).map(([key,s])=>`
+    <div class="staff-card">
+      <div class="staff-card-hd">
+        <div class="sc-av">${h(s.name||'?')[0]}</div>
+        <div class="sc-info">
+          <div class="sc-name">${h(s.name||'—')}</div>
+          <div class="sc-meta">
+            <span class="tag">${h(s.dept||'—')}</span>
+            <span style="font-size:.73rem;color:var(--TM);"> ${h(S.branches[s.branch]?.name||s.branch||'—')}</span>
+            ${s.phone?`<span style="font-size:.72rem;color:var(--TM);"> 📱 ${h(s.phone)}</span>`:''}
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="btn br btn-s" onclick="confirmDelete('staff_profiles','${key}','কর্মচারী')">🗑️</button>
+        </div>
+      </div>
+      <div class="sc-actions">
+        <div class="pin-badge" onclick="togglePinView(this,'${s.pin}')">PIN: ••••</div>
+        <button class="btn bo btn-s" onclick="openEditStaff('${key}')">✏️ এডিট</button>
+        <button class="btn bo btn-s" onclick="chatWithStaff('${key}','${h(s.name||'?')}')">💬 মেসেজ</button>
+      </div>
+    </div>`).join('');
+}
+
+function togglePinView(el, pin) {
+  el.textContent = el.textContent.includes('••') ? 'PIN: '+pin : 'PIN: ••••';
+}
+
+function openEditStaff(key) {
+  const s = S.staff[key];
+  if(!s) return;
+  fillEditStaffDepts(s.dept);
+  fillEditStaffBranch(s.branch);
+  document.getElementById('edit-staff-key').value = key;
+  document.getElementById('edit-ns-name').value = s.name||'';
+  document.getElementById('edit-ns-phone').value = s.phone||'';
+  document.getElementById('edit-ns-pin').value = '';
+  openMo('mo-edit-staff');
+}
+
+function fillEditStaffDepts(selectedDept) {
+  const sel = document.getElementById('edit-ns-dept');
+  if(!sel) return;
+  const defs=['ম্যানেজার','ক্যাশিয়ার','সুপারভাইজার','বাবুর্চি','ক্লিনার','পার্সেলম্যান','জুস বার','বাজার ম্যান','ইনভেন্টরি'];
+  const items = Object.keys(S.depts).length ? Object.values(S.depts).map(d=>d.name) : defs;
+  sel.innerHTML = '<option value="">বেছে নিন</option>' + items.map(n=>`<option value="${n}" ${n===selectedDept?'selected':''}>${n}</option>`).join('');
+}
+
+function fillEditStaffBranch(selectedBranch) {
+  const sel = document.getElementById('edit-ns-branch');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">বেছে নিন</option>' +
+    Object.entries(S.branches).map(([k,b])=>`<option value="${k}" ${k===selectedBranch?'selected':''}>${h(b.name)}</option>`).join('');
+}
+
+function updateStaff() {
+  const key = document.getElementById('edit-staff-key').value;
+  const name = document.getElementById('edit-ns-name').value.trim();
+  const phone = document.getElementById('edit-ns-phone').value.trim();
+  const dept = document.getElementById('edit-ns-dept').value;
+  const branch = document.getElementById('edit-ns-branch').value;
+  const pinVal = document.getElementById('edit-ns-pin').value.trim();
+  if(!name||!dept||!branch){toast('e','নাম, বিভাগ ও শাখা দিন');return;}
+  if(pinVal && (pinVal.length!==4||isNaN(pinVal))){toast('e','PIN অবশ্যই ৪ সংখ্যার হতে হবে');return;}
+  if(pinVal) {
+    const duplicate = Object.entries(S.staff).find(([k,s])=>k!==key&&String(s.pin)===pinVal);
+    if(duplicate){toast('e','এই PIN আগেই ব্যবহৃত!');return;}
+  }
+  const existing = S.staff[key]||{};
+  const updated = {...existing, name, phone, dept, branch};
+  if(pinVal) updated.pin = parseInt(pinVal);
+  dbSet('staff_profiles/'+key, updated);
+  closeMo('mo-edit-staff');
+  toast('s', name+' এর তথ্য আপডেট হয়েছে!');
+}
+function delStaff(key) {
+  if(!confirm('এই কর্মচারী মুছবেন?')) return;
+  db.ref('staff_profiles/'+key).remove();
+  toast('i','মুছে গেছে');
+}
+function chatWithStaff(key, name) {
+  S.chatStaffKey=key;
+  document.getElementById('cw-av').textContent=(name||'?')[0];
+  document.getElementById('cw-name').textContent=name;
+  document.getElementById('cw-status').textContent='● কর্মচারী';
+  openChatWin(key,true);
+}
+function resetPin(key, name) {
+  const np=prompt(name+' এর নতুন PIN (৪ সংখ্যা):');
+  if(!np||np.length!==4||isNaN(np)){toast('e','৪ সংখ্যার PIN দিন');return;}
+  db.ref('staff_profiles/'+key+'/pin').set(parseInt(np));
+  toast('s','PIN আপডেট হয়েছে!');
+}
+
+// ═══════════════════════════════════════
+//  ATTENDANCE MANAGEMENT
+// ═══════════════════════════════════════
+function attTab(t,btn) {
+  ['today','monthly','lock'].forEach(x=>document.getElementById('at-'+x).style.display=x===t?'block':'none');
+  document.querySelectorAll('#pg-attendance .tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(t==='monthly') loadMonthly();
+}
+function lockDate() {
+  const d=document.getElementById('lock-date').value;
+  if(!d){toast('e','তারিখ দিন');return;}
+  dbSet('lockedDates/'+d.replace(/-/g,''),{date:d,locked:true,ts:Date.now()});
+  toast('s',d+' লক হয়েছে');
+}
+function unlockDate() {
+  const d=document.getElementById('lock-date').value;
+  if(!d) return;
+  db.ref('lockedDates/'+d.replace(/-/g,'')).remove();
+  toast('i','আনলক হয়েছে');
+}
+function renderLockedList() {
+  const c=document.getElementById('locked-list');
+  if(!c) return;
+  const dates=S.lockedDates;
+  if(!Object.keys(dates).length){c.innerHTML='<p style="font-size:.8rem;color:var(--TM);">কোনো লক নেই</p>';return;}
+  c.innerHTML=Object.entries(dates).map(([k,d])=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--BD);">
+      <span style="font-size:.82rem;color:var(--RE);">🔒 ${d.date}</span>
+      <button class="btn bo btn-s" onclick="db.ref('lockedDates/${k}').remove();toast('i','আনলক')">আনলক</button>
+    </div>`).join('');
+}
+function loadMonthly() {
+  const m=parseInt(document.getElementById('sel-month').value);
+  const y=parseInt(document.getElementById('sel-year').value);
+  const c=document.getElementById('monthly-content');
+  c.innerHTML='<p style="color:var(--TM);text-align:center;padding:14px;">লোড হচ্ছে...</p>';
+  const days=new Date(y,m+1,0).getDate();
+  const mn=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][m];
+  let res={},done=0;
+  for(let d=1;d<=days;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    db.ref('attendance/'+ds).once('value', s=>{
+      res[ds]=s.val()||{};done++;
+      if(done===days){
+        const totals={};
+        Object.entries(res).forEach(([dt,att])=>Object.values(att).forEach(a=>{if(!totals[a.name])totals[a.name]={name:a.name,dept:a.dept,days:0};totals[a.name].days++;}));
+        if(!Object.keys(totals).length){c.innerHTML='<div class="empty-s"><div class="ei">📅</div><p>এই মাসে উপস্থিতি নেই</p></div>';return;}
+        c.innerHTML=`<div style="font-size:.8rem;color:var(--TM);margin-bottom:9px;">${mn} ${y} — ${Object.keys(totals).length} জন</div>
+        <table class="dt"><thead><tr><th>নাম</th><th>বিভাগ</th><th>দিন</th><th>হার</th></tr></thead><tbody>
+        ${Object.values(totals).sort((a,b)=>b.days-a.days).map(s=>{const r=Math.round((s.days/days)*100);const col=r>=80?'var(--GR)':r>=50?'var(--YE)':'var(--RE)';return `<tr><td><strong>${h(s.name)}</strong></td><td><span class="tag">${h(s.dept||'—')}</span></td><td>${s.days}</td><td style="color:${col};font-weight:700;">${r}%</td></tr>`;}).join('')}
+        </tbody></table>`;
+      }
+    });
+  }
+}
+function exportAtt() {
+  const a=S.attendance;
+  if(!Object.keys(a).length){toast('e','ডেটা নেই');return;}
+  let csv='নাম,বিভাগ,শাখা,শিফট,সময়\n';
+  Object.values(a).forEach(x=>csv+=`${x.name||''},${x.dept||''},${S.branches[x.branch]?.name||x.branch||''},${x.shift||''},${x.time||''}\n`);
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const el=document.createElement('a');el.href=url;el.download='attendance_'+TODAY+'.csv';el.click();
+  URL.revokeObjectURL(url);
+  toast('s','এক্সপোর্ট হয়েছে!');
+}
+
+// ═══════════════════════════════════════
+//  SETTINGS TABS
+// ═══════════════════════════════════════
+function setTab(t,btn) {
+  ['dept','branch','shift','staff'].forEach(x=>document.getElementById('st-'+x).style.display=x===t?'block':'none');
+  document.querySelectorAll('#pg-settings .tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(t==='staff'){fillStaffDepts();fillStaffBranch();}
+}
+function repTab(t,btn) {
+  ['daily','perf','tasks','analytics'].forEach(x=>document.getElementById('rep-'+x).style.display=x===t?'block':'none');
+  document.querySelectorAll('#pg-reports .tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(t==='perf') renderPerf();
+  if(t==='tasks') renderTaskReport();
+  if(t==='analytics') renderAnalytics();
+}
+
+// ═══════════════════════════════════════
+//  MISC HELPERS
+// ═══════════════════════════════════════
+function initYears() {
+  const s=document.getElementById('sel-year');
+  if(!s) return;
+  const y=new Date().getFullYear();
+  s.innerHTML=[y-1,y,y+1].map(yr=>`<option value="${yr}" ${yr===y?'selected':''}>${yr}</option>`).join('');
+  const ms=document.getElementById('sel-month');
+  if(ms) ms.value=new Date().getMonth();
+  const ld=document.getElementById('lock-date');
+  if(ld) ld.value=TODAY;
+}
+function clockTick() {
+  const now=new Date();
+  const el=document.getElementById('today-date');
+  if(el) el.textContent=now.toLocaleDateString('bn-BD',{weekday:'short',day:'numeric',month:'long'});
+  const ac=document.getElementById('att-clock');
+  if(ac&&!ac.textContent) ac.textContent=now.toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});
+}
+function openMo(id) { document.getElementById(id).classList.add('open'); }
+function closeMo(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e=>{ if(e.target.classList.contains('mo')) e.target.classList.remove('open'); });
+function doLogout() {
+  closeMo('mo-logout');
+  if(S.isAdmin&&auth) auth.signOut();
+  // Hide app, show login
+  document.getElementById('APP').style.display='none';
+  document.getElementById('LOGIN').style.display='block';
+  // Reset state
+  Object.assign(S,{isAdmin:false,user:null,depts:{},branches:{},shifts:{},staff:{},
+    attendance:{},reports:{},notices:{},tasks:{},lockedDates:{},checklist:{},
+    selShift:null,selStaff:null,pinBuf:'',allStaff:[]});
+  setLT('admin');
+  document.getElementById('l-email').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('l-btn').disabled=false;
+  document.getElementById('l-btn').textContent='লগইন করুন';
+}
+function toast(type,msg) {
+  const icons={s:'✅',e:'❌',i:'ℹ️'};
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('TC').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(18px)';el.style.transition='all .3s';setTimeout(()=>el.remove(),300);},3200);
+}
+function fmtTime(ts) {
+  if(!ts) return '—';
+  return new Date(ts).toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});
+}
+function h(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+// Show app shell (hidden until init)
+// APP starts hidden via CSS
+
+// ═══════════════════════════════════════
+//  SERVICE WORKER
+// ═══════════════════════════════════════
+if('serviceWorker' in navigator) {
+  const sw=`const C='kd-v3';
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll([location.href]))));
+self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));`;
+  const blob=new Blob([sw],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+// ═══════════════════════════════════════
+//  EDIT TASK
+// ═══════════════════════════════════════
+let editTaskPri = 'h';
+function openEditTask(deptKey, taskKey) {
+  const tasks = S.tasks[deptKey]||{};
+  const t = tasks[taskKey];
+  if(!t) return;
+  editTaskPri = t.pri||'m';
+  document.getElementById('edit-task-dept-key').value = deptKey;
+  document.getElementById('edit-task-key').value = taskKey;
+  document.getElementById('edit-task-text').value = t.text||'';
+  document.getElementById('edit-task-deadline').value = t.deadline||'';
+  document.querySelectorAll('#edit-pri-sel .pri-btn').forEach(b => {
+    b.classList.remove('sel-h','sel-m','sel-l');
+    if(b.dataset.pri === editTaskPri) b.classList.add('sel-'+editTaskPri);
+  });
+  openMo('mo-edit-task');
+}
+function selEditPri(p, btn) {
+  editTaskPri = p;
+  document.querySelectorAll('#edit-pri-sel .pri-btn').forEach(b=>b.classList.remove('sel-h','sel-m','sel-l'));
+  btn.classList.add('sel-'+p);
+}
+function updateTask() {
+  const deptKey = document.getElementById('edit-task-dept-key').value;
+  const taskKey = document.getElementById('edit-task-key').value;
+  const text = document.getElementById('edit-task-text').value.trim();
+  if(!text){toast('e','কাজের বিবরণ লিখুন');return;}
+  const existing = (S.tasks[deptKey]||{})[taskKey]||{};
+  dbSet('tasks/'+deptKey+'/'+taskKey, {
+    ...existing, text,
+    pri: editTaskPri,
+    deadline: document.getElementById('edit-task-deadline').value
+  });
+  closeMo('mo-edit-task');
+  toast('s','কাজ আপডেট হয়েছে!');
+}
+function confirmDelete(path, key, label) {
+  if(window.confirm(label+' মুছবেন?')) {
+    db.ref(path+'/'+key).remove();
+    toast('i', label+' মুছে গেছে');
+  }
+}
+</script>
+
+<!-- EDIT DEPT MODAL -->
+<div class="mo" id="mo-edit-dept">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">✏️ বিভাগ এডিট করুন</div>
+  <input type="hidden" id="edit-dept-key">
+  <div class="fg"><label>বিভাগের নাম *</label><input class="fi" type="text" id="edit-d-name" placeholder="বিভাগের নাম"></div>
+  <div class="fg"><label>ইমোজি আইকন</label><input class="fi" type="text" id="edit-d-icon" placeholder="👨‍🍳"></div>
+  <div class="two">
+    <button class="btn bp btn-f" onclick="updateDept()">✅ আপডেট করুন</button>
+    <button class="btn bo" onclick="closeMo('mo-edit-dept')">বাতিল</button>
+  </div>
+</div></div>
+
+<!-- EDIT BRANCH MODAL -->
+<div class="mo" id="mo-edit-branch">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">✏️ শাখা এডিট করুন</div>
+  <input type="hidden" id="edit-branch-key">
+  <div class="fg"><label>শাখার নাম *</label><input class="fi" type="text" id="edit-b-name" placeholder="শাখার নাম"></div>
+  <div class="fg"><label>অবস্থান</label><input class="fi" type="text" id="edit-b-loc" placeholder="ঢাকা, গুলশান-১"></div>
+  <div class="fg"><label>ম্যানেজার</label><input class="fi" type="text" id="edit-b-mgr" placeholder="ম্যানেজারের নাম"></div>
+  <div class="two">
+    <button class="btn bp btn-f" onclick="updateBranch()">✅ আপডেট করুন</button>
+    <button class="btn bo" onclick="closeMo('mo-edit-branch')">বাতিল</button>
+  </div>
+</div></div>
+
+<!-- EDIT SHIFT MODAL -->
+<div class="mo" id="mo-edit-shift">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">✏️ শিফট এডিট করুন</div>
+  <input type="hidden" id="edit-shift-key">
+  <div class="fg"><label>শিফটের নাম *</label><input class="fi" type="text" id="edit-sh-name" placeholder="শিফটের নাম"></div>
+  <div class="two">
+    <div class="fg" style="margin:0;"><label>শুরু</label><input class="fi" type="time" id="edit-sh-start"></div>
+    <div class="fg" style="margin:0;"><label>শেষ</label><input class="fi" type="time" id="edit-sh-end"></div>
+  </div>
+  <div class="fg"><label>ধরন</label>
+    <select class="fi" id="edit-sh-type">
+      <option value="morning">সকাল</option>
+      <option value="evening">বিকাল/রাত</option>
+      <option value="special">বিশেষ</option>
+    </select>
+  </div>
+  <div class="two">
+    <button class="btn bp btn-f" onclick="updateShift()">✅ আপডেট করুন</button>
+    <button class="btn bo" onclick="closeMo('mo-edit-shift')">বাতিল</button>
+  </div>
+</div></div>
+
+<!-- EDIT STAFF MODAL -->
+<div class="mo" id="mo-edit-staff">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">✏️ কর্মচারী এডিট করুন</div>
+  <input type="hidden" id="edit-staff-key">
+  <div class="fg"><label>সম্পূর্ণ নাম *</label><input class="fi" type="text" id="edit-ns-name" placeholder="কর্মচারীর নাম"></div>
+  <div class="fg"><label>ফোন নম্বর</label><input class="fi" type="tel" id="edit-ns-phone" placeholder="01XXXXXXXXX"></div>
+  <div class="fg"><label>বিভাগ *</label><select class="fi" id="edit-ns-dept"><option value="">বেছে নিন</option></select></div>
+  <div class="fg"><label>শাখা *</label><select class="fi" id="edit-ns-branch"><option value="">বেছে নিন</option></select></div>
+  <div class="fg">
+    <label>নতুন PIN <span style="font-size:.73rem;color:var(--TM);">(পরিবর্তন না করলে ফাঁকা রাখুন)</span></label>
+    <input class="fi" type="number" id="edit-ns-pin" placeholder="৪ সংখ্যার নতুন PIN" min="1000" max="9999">
+  </div>
+  <div class="two">
+    <button class="btn bp btn-f" onclick="updateStaff()">✅ আপডেট করুন</button>
+    <button class="btn bo" onclick="closeMo('mo-edit-staff')">বাতিল</button>
+  </div>
+</div></div>
+
+<!-- TASK EDIT MODAL -->
+<div class="mo" id="mo-edit-task">
+<div class="mo-box">
+  <div class="mo-handle"></div>
+  <div class="mo-title">✏️ কাজ এডিট করুন</div>
+  <input type="hidden" id="edit-task-dept-key">
+  <input type="hidden" id="edit-task-key">
+  <div class="fg"><label>কাজের বিবরণ *</label><input class="fi" type="text" id="edit-task-text" placeholder="কাজের বিবরণ"></div>
+  <div class="fg"><label>অগ্রাধিকার</label>
+    <div class="priority-sel" id="edit-pri-sel">
+      <button class="pri-btn" data-pri="h" onclick="selEditPri('h',this)">🔴 জরুরি</button>
+      <button class="pri-btn" data-pri="m" onclick="selEditPri('m',this)">🟡 মাঝারি</button>
+      <button class="pri-btn" data-pri="l" onclick="selEditPri('l',this)">🟢 সাধারণ</button>
+    </div>
+  </div>
+  <div class="fg"><label>সময়সীমা</label><input class="fi" type="time" id="edit-task-deadline"></div>
+  <div class="two">
+    <button class="btn bp btn-f" onclick="updateTask()">✅ আপডেট করুন</button>
+    <button class="btn bo" onclick="closeMo('mo-edit-task')">বাতিল</button>
+  </div>
+</div></div>
+
+</body>
+</html>
